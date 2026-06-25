@@ -1,66 +1,109 @@
 # From Tokens to States: LLMs as a Special Case of World Models and the Continuous Path Beyond
 
-**Paul Dubois**  
-*Opinion Paper — Draft*
+**Paul Dubois**
+*Opinion Paper — Draft, June 2026*
 
 ---
 
 ## Abstract
 
-The AI community has largely framed the relationship between large language models (LLMs) and world models as a dichotomy: LLMs predict tokens; world models simulate reality. Yann LeCun and others argue that reaching general intelligence requires abandoning the autoregressive token-prediction paradigm in favor of latent-space world models. We argue this framing is backwards and unnecessarily binary. We make three claims: **(1)** LLMs are already world models — specifically, they are a degenerate special case in which the world state space is the set of all token sequences and the only permitted action is appending one token; **(2)** world models are therefore a proper generalization of LLMs, not a replacement for them; **(3)** there exists a natural, continuous spectrum of architectures interpolating between standard next-token prediction and full latent-space world models, with multi-token prediction, future-summary prediction, and next-latent prediction as intermediate stations. Rather than an abrupt paradigm shift, the path to more powerful world modeling is a progressive relaxation of the constraints that define current LLMs.
+The AI community has largely framed the relationship between large language models (LLMs) and world models as a dichotomy: LLMs predict tokens; world models simulate reality. LeCun (2022) argues that reaching general intelligence requires abandoning the autoregressive token-prediction paradigm in favor of latent-space architectures. We argue this framing is backwards and unnecessarily binary. We make three claims: **(1)** LLMs are already world models — specifically, they are a degenerate special case in which the world state space is the set of all token sequences and the only permitted action is appending one token; **(2)** world models are therefore a strict generalization of LLMs, not a replacement for them; **(3)** there exists a natural, continuous spectrum of architectures interpolating between standard next-token prediction and full latent-space world models, with multi-token prediction, future-summary prediction, and next-latent prediction as intermediate stations already populated by current research. **The first two claims are novel framings not found in the prior literature; the third reframes a body of existing engineering work under a unified conceptual argument that has not been made explicitly before.** Rather than an abrupt paradigm shift, the path to more powerful world modeling is a progressive relaxation of the constraints that define current LLMs.
 
 ---
 
 ## 1. Introduction
 
-A "world model" in the AI literature refers to an internal model that tracks the state of an environment, predicts how that state evolves over time, and supports planning by allowing an agent to simulate the consequences of actions before taking them [Ha & Schmidhuber, 2018; LeCun, 2022]. By this definition, world models are agents' internal simulators of reality.
+A "world model" in the AI literature refers to an internal model that tracks the state of an environment, predicts how that state evolves over time, and supports planning by allowing an agent to simulate the consequences of actions before taking them (Ha & Schmidhuber, 2018; LeCun, 2022). Large language models (LLMs), by contrast, are trained to predict the next token in a sequence. On the surface, these look like entirely different objects.
 
-Large language models (LLMs), by contrast, are trained to predict the next token in a sequence. On the surface, these look like entirely different objects. This surface difference has led many researchers and practitioners — most vocally Yann LeCun — to argue that LLMs are *not* world models, that they are fundamentally incapable of becoming world models, and that a radical architectural departure is necessary [LeCun, 2022, 2024].
+This surface difference has led many researchers — most vocally LeCun — to argue that LLMs are *not* world models, that they are fundamentally incapable of becoming world models, and that a radical architectural departure is necessary. LeCun's (2022) position paper explicitly proposes a Joint Embedding Predictive Architecture (JEPA) as the right alternative, predicting in latent space rather than in token space, conditioned on agent actions. His key rhetorical move is to contrast "word models" (LLMs, operating on tokens) with "world models" (JEPA, operating on latent state).
 
-We argue this view is wrong, or at least imprecise. The dichotomy rests on an implicit assumption: that "world model" means a specific *type* of architecture operating over continuous latent states conditioned on agent actions. We show that this is a special point in a much larger design space, and that LLMs occupy a different, degenerate-but-valid point in the same space. The implication is not that LLMs are already good enough — they are not — but that the path from LLMs to more powerful world models is a *progressive extension*, not a clean break.
+We argue this framing is imprecise in a way that matters. The LeCun dichotomy rests on an implicit assumption: that "world model" means a specific *type* of architecture operating over continuous latent states conditioned on agent actions. We show that this is a special point in a much larger design space, and that LLMs occupy a different, degenerate-but-valid point in the *same* design space. Importantly, the space between these two points is not empty — it is already densely populated by current research. The implication is not that LLMs are already good enough — they are not — but that the path from LLMs to more powerful world models is a *progressive extension*, not a clean break.
 
 ---
 
-## 2. Formalizing World Models
+## 2. Literature Review
 
-A world model is standardly defined as a tuple $(S, A, T, \rho_0)$ where:
+### 2.1 What Is a World Model?
 
-- $S$ is the **state space** — all possible states of the world
-- $A$ is the **action space** — all actions an agent can take
-- $T : S \times A \to \mathcal{P}(S)$ is the **transition function** — a probability distribution over next states given the current state and action
+The term "world model" originates in cognitive science and was popularized in AI by Ha & Schmidhuber (2018), who trained a compact world model as a VAE+RNN system that could predict future latent states given an agent's actions, enabling the agent to be trained entirely inside its own imagination. Ding et al. (2025) provide a comprehensive survey and identify two primary uses of world models in the recent literature: (1) constructing internal representations to understand the current state of the world, and (2) predicting future states to guide decision-making.
+
+LeCun (2022) gives the most influential recent articulation. His JEPA architecture learns by predicting abstract representations of inputs in latent space, where the predictor is conditioned on an action and the goal is to predict the latent representation of a future state. LeCun is explicit that this differs from generative models (which predict in output space) and from autoregressive LLMs (which predict in token space). His claim: token prediction cannot yield the structured representations needed for planning and reasoning.
+
+Gupta & Pruthi (2025) question even this broader framing, arguing from a philosophy-of-science perspective that neither world-model probing nor behavioral benchmarks adequately characterize human-level understanding in AI models.
+
+### 2.2 Do LLMs Build World Models?
+
+A substantial empirical literature asks whether LLMs develop internal world-model representations despite being trained only on next-token prediction:
+
+**Board games.** Li et al. (2023) trained a GPT-style model (OthelloGPT) solely on legal Othello move sequences. Using nonlinear probes, they found low error rates in recovering the full board state from the model's hidden activations — despite the model never seeing explicit board descriptions. Nanda et al. (2023) extended this finding crucially: by reframing tiles as "mine/yours/empty" rather than "black/white/empty", they showed the board state is *linearly* representable in the activations, achieving >99% probe accuracy from layer 4 onwards. This linear structure allows direct causal intervention — editing the activations to reflect a different board state changes the model's predicted next move accordingly. Karvonen (2024) replicated these findings for chess-playing language models, with similar evidence for emergent latent representations of piece positions.
+
+**Spatial and temporal structure.** Gurnee et al. (2024) demonstrate that the Llama-2 family of models encodes linear representations of geographic space (country/city locations) and calendar time (dates, durations) in their hidden states. The representations are interpretable, consistent, and survive across multiple scales.
+
+**Forward planning.** Dong et al. (2025) show that LLM hidden representations at the prompt level encode global attributes of the *entire future response* — its length, reasoning steps, answer choices, and factual consistency — not just the next token. This is published at ICML 2025.
+
+**Formal connections.** Núñez-Molina et al. (2025) demonstrate that a suitably designed transformer can learn a faithful STRIPS world model from sequences of valid and invalid action traces alone — a direct formal connection between next-token prediction and classical planning-theoretic world models.
+
+The overall picture from this literature is that LLMs trained on next-token prediction *do* develop internal world-model structure, but the structure is fragile, brittle, and limited compared to classical world models (Karvonen, 2024; Gupta & Pruthi, 2025).
+
+### 2.3 Architectures Beyond Single-Token Prediction
+
+Several recent works explore intermediate points between standard NTP and full latent-space world models:
+
+**Multi-token prediction (MTP).** Gloeckle et al. (2024) at Meta show that training language models to predict the next *k* tokens simultaneously via *k* independent heads improves sample efficiency and downstream performance, with >15% improvement on code benchmarks. DeepSeek-V3 (DeepSeek, 2024) adopts MTP as a standard training component. Zhong et al. (2026) provide a theoretical analysis: MTP induces *representational contractivity* via gradient coupling, which promotes convergence toward internal belief states — i.e., representations that track world state rather than just surface statistics. They also identify a failure mode (structural hallucination) and propose LSE-MTP as a fix.
+
+**Future summary prediction.** Mahajan et al. (2025) go beyond predicting individual future tokens and train an auxiliary head to predict a *compressed representation of the long-term future* (either a bag-of-words summary or an embedding from a reverse language model). They show improvements over both NTP and MTP on math and reasoning tasks for 3B and 8B models.
+
+**Next-latent prediction.** Teoh et al. (2025) propose NextLat, which trains a transformer to predict its own *next latent state* rather than the next output token. This auxiliary objective injects a recurrent inductive bias: the model is forced to compress history into a compact state with consistent transition dynamics. Models trained with NextLat learn more compact world-model representations and solve planning tasks better.
+
+**LLM-JEPA.** Recent work (arXiv:2509.14252) applies JEPA-style latent prediction directly to language model backbones, further closing the gap with LeCun's proposed architecture.
+
+### 2.4 Text-Based World Models
+
+Most directly related to our framing, Li et al. (2026) ask the question "Can Large Language Models be Implicit Text-based World Models?" and evaluate LLMs under a three-level framework (fidelity, scalability, agent utility) across five text-based environments. They find that with sufficient training and scale, LLMs maintain coherent latent state and improve agent performance via action verification and synthetic trajectory generation (ACL 2026). However, their work treats text-based world modeling as an evaluation question, not as a formal claim about what LLMs *are*.
+
+### 2.5 What Is Not in the Literature
+
+The body of work described above asks: *Can LLMs serve as world models?* No prior work, to our knowledge, answers the simpler formal question: *Are LLMs a special case of world models?* The containment claim — that world models *strictly generalize* LLMs, making JEPA a relaxation of constraints rather than a different paradigm — is not made anywhere in the literature. The continuous-spectrum argument, though implicit in the engineering trajectory from NTP to MTP to NextLat to JEPA, is also not stated as a unified conceptual claim. These are the contributions of this paper.
+
+---
+
+## 3. Formalizing World Models and LLMs
+
+### 3.1 The World Model Formalism
+
+A world model is a tuple $(S, A, T, \rho_0)$ where:
+
+- $S$ is the **state space** — the set of all possible world states
+- $A$ is the **action space** — the set of all actions available to an agent
+- $T : S \times A \to \mathcal{P}(S)$ is the **transition function** — the distribution over next states given the current state and action
 - $\rho_0 \in \mathcal{P}(S)$ is the **initial state distribution**
 
-A world model supports planning by allowing an agent to query $T$ repeatedly, simulating a trajectory $(s_0, a_0, s_1, a_1, \ldots)$ in imagination before committing to actions in the real world.
+A world model supports planning by iterative querying of $T$: simulate a trajectory $(s_0, a_0, s_1, a_1, \ldots)$ in imagination before committing to actions in the real world (Ha & Schmidhuber, 2018).
 
 ```mermaid
 graph LR
-    S0["State s_t"] -->|"action a_t"| T["Transition\nT(s_t, a_t)"]
+    S0["State s_t"] -->|"action a_t"| T["Transition T(s_t, a_t)"]
     T -->|"sample"| S1["State s_{t+1}"]
-    S1 -->|"action a_{t+1}"| T2["Transition\nT(s_{t+1}, a_{t+1})"]
+    S1 -->|"action a_{t+1}"| T2["Transition T(s_{t+1}, a_{t+1})"]
     T2 --> S2["State s_{t+2}"]
-    
     style T fill:#4a90d9,color:#fff
     style T2 fill:#4a90d9,color:#fff
 ```
 
-**Figure 1.** A world model iteratively applies the transition function to simulate multi-step trajectories in state space.
+**Figure 1.** A world model iteratively applies the transition function to simulate multi-step trajectories. State and action spaces are left intentionally abstract.
 
-This formalism is intentionally general: $S$ can be a continuous vector space (as in model-based RL), a discrete symbol space (as in classical planning), or anything else. The key structural property is that the world model *tracks state* and *predicts its evolution*.
+### 3.2 The LLM as a World Model: A Formal Embedding
 
----
+> **Claim 1 (novel):** Every autoregressive LLM can be formally embedded in the world-model formalism.
 
-## 3. LLMs Are a Special Case of World Models
-
-We now show that a standard autoregressive LLM fits exactly within this formalism — as a degenerate special case.
-
-Let $V$ be the vocabulary (a finite set of tokens). Define:
+Let $V$ be the model's vocabulary (a finite set of tokens). Define:
 
 - $S = V^*$ — the state space is the set of all finite token sequences (the current context)
-- $A = V$ — the action space is the vocabulary: the only "action" is choosing the next token to append
-- $T(s, a) = \delta_{s \cdot a}$ — the transition is deterministic: appending token $a$ to sequence $s$ yields $s \cdot a$ with probability 1
-- The LLM itself provides $\pi : V^* \to \mathcal{P}(V)$ — the policy for choosing the next action (next token)
+- $A = V$ — the action space is the vocabulary; the only "action" is choosing the next token
+- $T(s, a) = \delta_{s \cdot a}$ — the transition is *deterministic*: appending token $a$ to sequence $s$ yields the new sequence $s \cdot a$ with probability 1
+- The LLM provides $\pi_\theta : V^* \to \mathcal{P}(V)$, a policy for selecting the next action
 
-Under this reading, *running an LLM autoregressively is executing a planning agent in a text-state world model*. The "world" being modeled is the space of all possible continuations of text. The model predicts how that text-world evolves, one token at a time.
+Under this reading, running an LLM autoregressively is executing a policy in a text-state world model. The "world" is the space of all possible token sequences; the LLM models how that world evolves, one token at a time.
 
 ```mermaid
 graph TD
@@ -68,110 +111,97 @@ graph TD
         S_t["State s_t\n= token sequence\n'The cat sat on the'"]
         A["Action a_t\n= next token\n'mat'"]
         S_t1["State s_{t+1}\n= extended sequence\n'The cat sat on the mat'"]
-        
         S_t -->|"LLM policy π(·|s_t)"| A
         A -->|"deterministic append"| S_t1
     end
-    
     style S_t fill:#e8f5e9,color:#333
     style S_t1 fill:#e8f5e9,color:#333
     style A fill:#fff3e0,color:#333
 ```
 
-**Figure 2.** Under the world-model formalism, an LLM's state space is token sequences, its actions are individual tokens, and its transition is the deterministic append operation. The LLM itself provides the policy (next-token distribution), not the transition dynamics.
+**Figure 2.** Under the world-model formalism, an LLM's state space is token sequences, its actions are individual tokens, and its transition is the deterministic append operation. The model itself provides the action-selection policy.
 
-There is an important subtlety: in the standard world-model framing, the *transition* $T$ is the world's dynamics and the *policy* $\pi$ is the agent. In the LLM setting, the transition is trivial (just appending) and all the interesting content is in the policy. This means the LLM is simultaneously acting as the *world simulator* (by modeling the distribution over plausible continuations) and the *agent* (by selecting which continuation to generate). This conflation is a defining feature of the LLM special case.
+There is an important subtlety. In a standard world model, the transition $T$ encodes the world's *external* dynamics and the policy $\pi$ is the agent's decision. In the LLM case, the transition is trivial (deterministic append) and all the content is in the policy: the LLM *is* simultaneously the world simulator (it models which token sequences are plausible continuations of the world) and the agent (it selects which continuation to generate). This conflation is a defining feature of the LLM special case, and we return to its implications in Section 5.
 
-### 3.1 What Makes LLMs a Degenerate Case
+### 3.3 The Three Constraints LLMs Impose
 
 Compared to a general world model, LLMs impose three strong constraints:
 
 | Constraint | General World Model | LLM |
 |---|---|---|
-| **State representation** | Arbitrary (continuous latent, multimodal, ...) | Discrete token sequence only |
-| **Action granularity** | Semantic (agent actions that change the world) | One micro-token per step |
-| **State persistence** | Explicit (stored state variable) | Implicit (re-derived from context each forward pass) |
+| **State representation** | Arbitrary — continuous, multimodal, latent | Discrete token sequences only |
+| **Action granularity** | Semantic agent actions (change the world) | One micro-token per step |
+| **State persistence** | Explicit stored variable | Implicit — re-derived from context each pass |
 
-These constraints are not bugs — they are design choices with real advantages (text is universal, autoregression is stable to train, transformer context is highly expressive). But they are constraints, and removing them leads to more powerful world models.
+These constraints are not bugs. Discrete tokens are universal (any information can be serialized to text), autoregressive training is stable, and the context window is highly expressive. But they are constraints, and relaxing them leads to more capable world models.
 
 ---
 
-## 4. World Models Generalize LLMs
+## 4. World Models as a Generalization of LLMs
 
-The containment claim follows directly from the above: every LLM can be embedded in the world-model formalism, but the converse is not true. World models over continuous latent spaces, or with multi-step lookahead, or conditioned on external actions, are strictly more general.
+### 4.1 The Containment Claim
+
+> **Claim 2 (novel):** World models are a strict generalization of LLMs. The correct formal relationship is LLMs $\subset$ World Models, not LLMs vs. World Models.
+
+The embedding in Section 3.2 establishes that every LLM is a world model (with specific constraints). The containment is strict because general world models over continuous state spaces, with multi-step transitions, conditioned on external actions, are not LLMs. LeCun's JEPA is a point in the larger class; an LLM is a point in the smaller, constrained class.
 
 ```mermaid
 graph TD
-    WM["<b>World Models</b><br/>arbitrary S, A, T<br/>latent state, action-conditioned<br/>multi-step planning"]
+    WM["<b>World Models</b><br/>arbitrary S, A, T<br/>latent state, action-conditioned"]
     LWM["<b>Latent Predictors</b><br/>continuous S<br/>multi-step T"]
     MTP["<b>Multi-Token Predictors</b><br/>S = token sequences<br/>predict k tokens per step"]
     LLM["<b>Standard LLMs</b><br/>S = token sequences<br/>predict 1 token per step<br/>no persistent state"]
-    
     WM --> LWM --> MTP --> LLM
-
     style WM fill:#1a237e,color:#fff
     style LWM fill:#283593,color:#fff
     style MTP fill:#3949ab,color:#fff
     style LLM fill:#5c6bc0,color:#fff
 ```
 
-**Figure 3.** LLMs are a strict subset of world models. Each level imposes additional constraints relative to the one above it. This is a containment hierarchy, not a replacement sequence.
+**Figure 3.** Containment hierarchy. Each level imposes additional constraints relative to the one above it. LLMs are the most constrained member; JEPA/full world models are unconstrained. This is a *subset* relation, not a *replacement* relation.
 
-This framing has an important implication: **every property that LLMs have demonstrated is a property that world models can have**. The extensive evidence that LLMs develop internal world representations — spatial layouts, temporal orderings, causal structures — is not evidence *against* the world-model framing; it is evidence that even the most constrained form of world model (the LLM special case) is powerful enough to learn rich internal state representations.
+### 4.2 Empirical Support: World Models Inside LLMs
 
-### 4.1 Empirical Evidence of World Models Within LLMs
+This framing predicts that LLMs should develop internal world-model representations in their hidden activations — and they do. The key evidence, reviewed in Section 2.2, supports a specific interpretation:
 
-Several lines of evidence support the claim that LLMs already build internal world-model representations in their hidden states, despite being trained only on next-token prediction:
-
-- **OthelloGPT** [Li et al., 2023; Nanda et al., 2023]: a GPT trained *only* on Othello move sequences developed a linearly-decodable internal representation of the board state (>99% probe accuracy), despite never seeing any board descriptions in training. The world model is in the *activations*, not the tokens.
-- **Chess LMs** [Karvonen, 2024]: the same finding replicates for chess — piece positions emerge as linear features in hidden states.
-- **Spatial and temporal structure** [Gurnee & Tegmark, 2024]: large LLMs encode linear representations of geographic space and calendar time in their hidden state geometry.
-- **Emergent response planning** [2502.06258]: LLMs' hidden representations encode *future* outputs beyond just the next token — the model implicitly plans ahead in latent space.
+The OthelloGPT result (Li et al., 2023; Nanda et al., 2023) is the cleanest case. The model sees *only* move tokens — no board descriptions, no spatial encoding. Yet its hidden activations encode the full board state linearly at >99% accuracy. The world model is in the *activations*, not in the tokens. This is what the embedding in Section 3.2 predicts: the text tokens are the *interface* (the action space $A = V$), while the actual world-state representation lives in the latent space of the model's hidden states.
 
 ```mermaid
 graph LR
-    subgraph "Input layer"
+    subgraph "Token interface"
         T1["e4"] --> T2["e5"] --> T3["Nf3"] --> T4["Nc6"]
     end
-    
-    subgraph "Hidden states (LLM internals)"
-        H["Latent activations\nencode board state:\nwhich squares occupied,\nwhose pieces, legal moves"]
+    subgraph "Latent world model (hidden states)"
+        H["Activations encode:\nboard position, piece ownership,\nlegal moves, game phase"]
     end
-    
-    subgraph "Output layer"  
-        O["Next move\ndistribution"]
+    subgraph "Output"
+        O["Next token distribution\nover legal moves"]
     end
-    
     T4 --> H --> O
-    
     style H fill:#4caf50,color:#fff
 ```
 
-**Figure 4.** In OthelloGPT and chess-playing LMs, the internal hidden states encode a structured world model of the board state, even though the model is trained only to predict the next legal move token. The world model is latent in the activations, not explicit in the text.
+**Figure 4.** In OthelloGPT (Li et al., 2023) and chess-playing LMs (Karvonen, 2024), the text tokens are the interface but the world model lives in the internal activations. This is consistent with Claim 1: the state space $S = V^*$ is accessed via tokens, but the model builds a richer representation internally.
 
-The key insight from this evidence is that **the text tokens are the interface, not the representation**. The actual world model lives in the hidden activations. This is why LLMs can exhibit structured reasoning about the world even though their inputs and outputs are discrete tokens.
+The same structure appears in spatial and temporal reasoning (Gurnee et al., 2024) and in forward planning (Dong et al., 2025). The consistent pattern is that LLMs develop structured internal world representations far richer than their token-level objective requires — which is precisely what you would expect from an agent operating in a text-state world model, whose hidden states must compress the history $s \in V^*$ into a useful representation of the current world state.
 
 ---
 
 ## 5. The Continuous Spectrum
 
-LeCun's position is that the gap between LLMs and true world models requires an architectural revolution: abandoning autoregressive token prediction in favor of joint-embedding predictive architectures (JEPA) that operate in latent space. We argue this misidentifies a gradient as a cliff.
-
-There is a natural one-dimensional spectrum parameterized by *how much of the world's evolution is modeled per step*:
+> **Claim 3 (novel framing of existing work):** There is a natural continuous spectrum of architectures parameterized by *how much world-state evolution is modeled per forward pass*, running from standard NTP through MTP, future summary prediction, and next-latent prediction to full JEPA. Each step relaxes exactly one of the LLM constraints in Section 3.3. This spectrum is already densely populated.
 
 ```mermaid
 graph LR
-    NTP["<b>NTP</b><br/>Predict 1 token<br/>text state<br/>(current LLMs)"]
-    MTP["<b>MTP</b><br/>Predict k tokens<br/>text state<br/>(DeepSeek-V3,<br/>Meta MTP)"]
-    FS["<b>Future Summary</b><br/>Predict compressed<br/>future representation<br/>text state"]
-    NLP["<b>Next-Latent</b><br/>Predict next<br/>latent state<br/>(continuous S)"]
-    JEPA["<b>JEPA</b><br/>Predict latent state<br/>conditioned on actions<br/>(LeCun's goal)"]
-
+    NTP["<b>NTP</b><br/>1 token / step<br/>token state<br/>(LLMs)"]
+    MTP["<b>MTP</b><br/>k tokens / step<br/>token state<br/>(Gloeckle et al., 2024)"]
+    FS["<b>Future Summary</b><br/>compressed future<br/>token state<br/>(Mahajan et al., 2025)"]
+    NLP["<b>Next-Latent</b><br/>1 latent step<br/>continuous S<br/>(Teoh et al., 2025)"]
+    JEPA["<b>JEPA</b><br/>action-conditioned<br/>latent state<br/>(LeCun, 2022)"]
     NTP -->|"relax step<br/>granularity"| MTP
     MTP -->|"compress<br/>prediction target"| FS
     FS -->|"move to<br/>latent state"| NLP
     NLP -->|"add action<br/>conditioning"| JEPA
-
     style NTP fill:#e3f2fd,color:#333
     style MTP fill:#bbdefb,color:#333
     style FS fill:#90caf9,color:#333
@@ -179,59 +209,60 @@ graph LR
     style JEPA fill:#1565c0,color:#fff
 ```
 
-**Figure 5.** The spectrum from standard LLMs (NTP) to JEPA-style world models. Each step relaxes one constraint of the LLM special case. This spectrum is already being populated by current research — it is not hypothetical.
+**Figure 5.** The spectrum from standard LLMs to JEPA-style world models. Each transition relaxes one constraint. All intermediate points are already instantiated in the literature.
 
-Each step on this spectrum corresponds to relaxing one of the LLM constraints identified in Section 3:
+### 5.1 Step-by-Step Analysis
 
-**NTP → MTP**: Relax the "one token per step" constraint. Predict $k$ tokens per forward pass, either with independent heads [Meta, 2404.19737] or with structured multi-step rollout [Microsoft LSE-MTP, 2604.06155]. The model must now represent a $k$-step trajectory, not just the next token. Empirically, MTP induces more structured latent representations [2604.06155].
+**NTP → MTP** relaxes the "one token per step" constraint. Gloeckle et al. (2024) show that predicting the next $k$ tokens simultaneously via $k$ independent heads improves reasoning and code performance. Zhong et al. (2026) provide the theoretical mechanism: MTP induces *representational contractivity* via gradient coupling, which promotes convergence toward belief states — internal representations that track world state rather than surface token statistics. The model must now represent a $k$-step trajectory, not just the next token. Importantly, MTP does not change the state space $S = V^*$; it only changes the prediction granularity.
 
-**MTP → Future Summary**: Instead of predicting $k$ raw tokens, predict a compressed representation of the future — for instance, a summary of the next paragraph, or an embedding of future context [2510.14751]. This begins to decouple the prediction target from the surface token space.
+**MTP → Future Summary** decouples the prediction target from the raw token space. Instead of predicting $k$ specific tokens, Mahajan et al. (2025) train an auxiliary head to predict a *compressed representation of the long-term future* — a bag-of-words summary or a reverse-LM embedding. This begins to move from token-level prediction toward abstract state prediction, while keeping $S = V^*$.
 
-**Future Summary → Next-Latent**: Move the state from token sequences to continuous latent vectors. The model predicts in embedding space rather than token space [2511.05963 — "Next-Latent Prediction Transformers"]. This is the key transition from discrete-state to continuous-state world models.
+**Future Summary → Next-Latent** moves the state itself from token sequences to continuous latent vectors. Teoh et al. (2025) propose Next-Latent Prediction (NextLat): a transformer trained with an auxiliary objective to predict its own next latent state rather than the next output token. This is the key transition from discrete-state to continuous-state world models. The authors show it improves planning task performance and generates more compact, reusable internal representations. Zhong et al. (2026) separately show that anchoring MTP predictions to ground-truth hidden state trajectories (LSE-MTP) achieves a similar bridging effect.
 
-**Next-Latent → JEPA**: Add conditioning on external actions. The model now predicts how the latent state evolves *given what an agent does*, enabling genuine closed-loop planning. This is LeCun's JEPA objective [LeCun, 2022].
+**Next-Latent → JEPA** adds conditioning on external actions. LeCun's (2022) JEPA predicts the latent state of the future observation conditioned on an agent action, enabling genuine closed-loop planning. This is the final relaxation: the action space $A$ is now something external to the model (a robot's motor command, a web agent's click), not just "which token to append."
 
-### 5.1 Evidence That the Intermediate Points Work
+### 5.2 Evidence Each Step Is Beneficial
 
-This spectrum is not hypothetical — each intermediate point has been instantiated:
+Each intermediate point has been shown to outperform its predecessor on relevant tasks:
 
-- **MTP**: DeepSeek-V3 and Meta's MTP paper demonstrate better sample efficiency and reasoning; MTP has been shown theoretically to induce belief-state representations [2604.06155].
-- **Future Summary**: "Beyond Multi-Token Prediction: Pretraining LLMs with Future Summaries" (2510.14751) shows that predicting compressed future summaries improves long-range coherence.
-- **Next-Latent**: "Next-Latent Prediction Transformers Learn Compact World Models" (2511.05963) demonstrates that predicting in latent space rather than token space yields more robust world-model representations.
-- **LLM-JEPA** (2509.14252): directly grafts JEPA-style latent prediction onto an LLM backbone.
+- **NTP → MTP**: +15% on MBPP code benchmarks (Gloeckle et al., 2024); adopted in DeepSeek-V3 (DeepSeek, 2024)
+- **MTP → Future Summary**: improvements on math and reasoning for 3B and 8B models (Mahajan et al., 2025)
+- **→ Next-Latent**: better planning task performance and up to 3.3× inference speedup (Teoh et al., 2025)
+- **→ JEPA**: enables agent-conditioned rollouts for robotics, video prediction, and autonomous driving (V-JEPA 2, Bardes et al., 2025; NVIDIA Cosmos, 2025)
 
-The fact that researchers are building and evaluating these intermediate architectures — and finding that each step helps — is strong empirical support for the claim that the spectrum is real and traversable.
+The empirical success of each step is independent evidence that the spectrum is real: improving the world-model properties of an architecture consistently yields performance gains.
 
 ---
 
-## 6. Why LeCun's Framing Is Unhelpfully Binary
+## 6. Addressing LeCun's Critique
 
-LeCun's core argument has two parts: (1) LLMs predict tokens, not world states, so they cannot plan; (2) we need JEPA-style latent world models instead. Our analysis reveals a gap in this argument.
+LeCun's (2022) argument against LLMs has two parts. First, LLMs predict tokens, not world states, so they cannot plan. Second, the right alternative is JEPA-style latent world models, a fundamentally different paradigm. Our analysis reveals a gap in both parts.
 
-**On (1)**: LLMs do predict world states — the states are token sequences, and the evidence in Section 4.1 shows that rich non-textual world state (board positions, spatial layouts) is linearly encoded in the activations. The framing "tokens, not states" conflates the *interface* (tokens) with the *representation* (latent activations). Planning via chain-of-thought is exactly the LLM's way of externalizing latent planning into the token stream, compensating for the lack of persistent state.
+**On the first part.** LeCun's "tokens, not states" claim conflates the *interface* with the *representation*. As Section 4.2 documents, the evidence from OthelloGPT (Li et al., 2023; Nanda et al., 2023), chess models (Karvonen, 2024), and spatial reasoning (Gurnee et al., 2024) all show that rich, non-textual world-state structure is linearly encoded in the hidden activations — not in the tokens themselves. The tokens are the action space $A = V$ in our formalism; the world model is in the hidden states. LeCun's critique applies to the *interface* of LLMs, not their *internal representations*.
 
-**On (2)**: JEPA is not a binary choice with LLMs — it is a point further along the spectrum described in Section 5. The question is not "LLMs vs. JEPA" but "how far along the spectrum do we need to go for a given task?" Many tasks can be handled well at the MTP or Future-Summary level; not every task requires full action-conditioned latent-space planning.
+**On the second part.** Chain-of-thought (CoT) reasoning and scratchpad techniques can be understood as LLMs compensating for the token-level granularity constraint *within* the token-state world model. By generating explicit intermediate reasoning tokens, the model increases its effective planning horizon without architectural change. Dong et al. (2025) show that even without CoT, the hidden state at the prompt level already encodes a rough plan for the full response. Extended thinking models (e.g., DeepSeek-R1, OpenAI o3) push this further, generating thousands of reasoning tokens before answering — effectively moving along the spectrum's step-granularity axis without changing the state space.
 
 ```mermaid
 quadrantChart
-    title LeCun's framing vs. spectrum framing
+    title Architecture design space: state type vs. planning horizon
     x-axis "Discrete token state" --> "Continuous latent state"
     y-axis "Single-step prediction" --> "Multi-step planning"
     quadrant-1 LeCun's target
-    quadrant-2 Missing intermediate
+    quadrant-2 Under-explored
     quadrant-3 LeCun's starting point
-    quadrant-4 Unusual
+    quadrant-4 Unusual combination
     Standard LLMs: [0.05, 0.05]
-    MTP: [0.1, 0.3]
-    Future Summary: [0.2, 0.5]
+    CoT / Extended Thinking: [0.1, 0.35]
+    MTP: [0.12, 0.3]
+    Future Summary: [0.22, 0.55]
     Next-Latent Prediction: [0.7, 0.5]
     LLM-JEPA: [0.75, 0.7]
     JEPA / V-JEPA: [0.9, 0.9]
 ```
 
-**Figure 6.** Positioning architectures on a 2D design space (state type × planning horizon). LeCun frames the choice as lower-left vs. upper-right. The spectrum view reveals a populated intermediate region that LeCun's binary framing ignores.
+**Figure 6.** Architectures plotted on the design space of (state type × planning horizon). LeCun's framing treats this as a binary: lower-left vs. upper-right. The spectrum view reveals a populated intermediate region. Chain-of-thought and extended thinking move along the vertical axis (planning horizon) within the token-state quadrant.
 
-The binary framing also has practical costs: it suggests that practitioners using LLMs for tasks that *do* benefit from world-model reasoning should switch architectures wholesale, rather than adopting targeted improvements (MTP, chain-of-thought, scratchpad reasoning, latent thinking tokens) that move along the spectrum cheaply.
+The binary framing also has a practical cost: it suggests that the right response to LLM limitations is always to move to JEPA, when in fact many improvements are achievable by moving along intermediate steps of the spectrum at much lower cost (no architectural change, no retraining from scratch).
 
 ---
 
@@ -239,19 +270,19 @@ The binary framing also has practical costs: it suggests that practitioners usin
 
 ### 7.1 Research Prioritization
 
-If the spectrum framing is correct, research should focus on understanding which tasks require which level of world-model sophistication. Not every task needs action-conditioned latent planning. Identifying the minimum necessary level avoids over-engineering.
+If the spectrum framing is correct, the right question is not "LLMs or world models?" but "what level of world-model sophistication does this task require?" Tasks requiring long-horizon physical simulation need JEPA-level architectures. Tasks requiring multi-step reasoning may be adequately served by MTP or CoT. Identifying the minimum necessary level avoids over-engineering. The containment hierarchy in Figure 3 provides a principled framework for this analysis.
 
-### 7.2 Architectural Continuity
+### 7.2 Transfer Across the Spectrum
 
-The spectrum suggests that training recipes, data, and insights transfer across the spectrum. A model trained at the MTP level is a good initialization for next-latent prediction. This continuity is invisible in LeCun's binary framing, where switching to JEPA would require retraining from scratch.
+A model trained at the MTP level is a natural initialization for next-latent prediction, which in turn is a natural initialization for full JEPA. This architectural continuity is invisible in LeCun's binary framing, where switching to JEPA would require training from scratch with a fundamentally different objective. The spectrum view suggests that the transition should be incremental, with knowledge transferring up the hierarchy.
 
-### 7.3 Evaluating World-Model Capacity
+### 7.3 Evaluation
 
-The evidence from OthelloGPT and related work suggests that probing internal activations is a better measure of world-model capacity than behavioral benchmarks alone. An LLM can fail a behavioral planning task while still having a rich internal world model — and vice versa, a model can pass a behavioral task via heuristic shortcuts without a coherent world model. Evaluation should separate these.
+The evidence from OthelloGPT and related work suggests that internal activation probing is a better measure of world-model capacity than behavioral benchmarks alone. An LLM can fail a behavioral planning task while still having a rich internal world model — and conversely, a model can pass a behavioral task via heuristic shortcuts without a coherent world model, as Gupta & Pruthi (2025) discuss. Evaluation should decouple these: probe the activations for structural world-model properties, then separately evaluate planning behavior.
 
-### 7.4 Chain-of-Thought as Compensatory Mechanism
+### 7.4 CoT as an In-Spectrum Mechanism
 
-Chain-of-thought (CoT) reasoning, scratchpads, and extended thinking [DeepSeek-R1, OpenAI o1/o3] can be understood as compensating for the LLM constraint of "one micro-step per forward pass." By generating explicit intermediate reasoning tokens, the model effectively increases its planning horizon within the token-state world model. This is a path along the spectrum *within* the LLM special case, before requiring architectural change.
+Chain-of-thought and extended thinking can be understood within the spectrum framework as increasing the effective planning horizon without changing the state space. They are a way of compensating for the "one token per step" constraint by externalizing the planning into the token stream itself — effectively converting multiple LLM forward passes (each a micro-step in the world model) into a multi-step trajectory in the text-state world. This explains both why CoT works and why it is brittle: it is an efficient compensatory mechanism, not a fundamental change in the world-model architecture.
 
 ---
 
@@ -259,32 +290,46 @@ Chain-of-thought (CoT) reasoning, scratchpads, and extended thinking [DeepSeek-R
 
 We have argued for three claims:
 
-1. **LLMs are world models** — specifically, autoregressive LLMs fit exactly within the world-model formalism with a token-sequence state space, token-append transition, and one-step-ahead prediction.
+1. **LLMs are world models** — specifically, autoregressive LLMs fit exactly within the world-model formalism: the state space is token sequences, the transition is deterministic append, and the model provides the action-selection policy. The world model's actual state representation lives in the hidden activations, with the tokens serving as the interface.
 
-2. **World models generalize LLMs** — world models are a strictly larger class; LLMs are the degenerate special case with the most constrained state space, smallest prediction step, and no persistent state. The class containment is LLMs ⊂ latent predictors ⊂ action-conditioned world models.
+2. **World models generalize LLMs** — world models are a strictly larger class; LLMs are the degenerate special case with the most constrained state space (discrete tokens), smallest prediction step (one token), and no persistent state. The formal containment is LLMs ⊂ latent predictors ⊂ action-conditioned world models.
 
-3. **The path from LLMs to powerful world models is continuous** — a spectrum of intermediate architectures (MTP, future summaries, next-latent prediction, LLM-JEPA, JEPA) populates the design space between the two poles. Each step relaxes one constraint of the LLM special case, and each step is already instantiated in the literature.
+3. **The path is continuous** — a spectrum of architectures (MTP, future summaries, next-latent prediction, LLM-JEPA, JEPA) populates the design space between the two poles. Each step relaxes one LLM constraint. The empirical record shows each step helps.
 
-The consequence is a reframing of the LLMs-vs-world-models debate: the question is not *whether* to abandon LLMs for world models, but *how far along the spectrum* to move for a given task. This is an engineering question with empirical answers, not a philosophical conflict requiring a clean break.
-
-LeCun is right that the ultimate goal of action-conditioned latent-space world models is beyond what current LLMs can do. But the path there is a gradient ascent, not a discontinuous jump.
+These three claims together constitute a reframing of the LLMs-vs-world-models debate. The question is not *whether* to abandon LLMs for world models, but *how far along the spectrum* to move for a given task. LeCun is right that the ultimate goal of action-conditioned latent-space world models is beyond what current LLMs can do. But the path there is a gradient ascent, not a discontinuous jump.
 
 ---
 
 ## References
 
-- Ha & Schmidhuber (2018). World Models. *arXiv:1803.10122*.
-- LeCun (2022). A Path Towards Autonomous Machine Intelligence.
-- Li et al. (2023). Emergent World Representations: Exploring a Sequence Model Trained on a Synthetic Task. *ICLR 2023*.
-- Nanda et al. (2023). Emergent Linear Representations in World Models of Self-Supervised Sequence Models. *BlackboxNLP 2023*. arXiv:2309.00941.
-- Karvonen (2024). Emergent World Models and Latent Variable Estimation in Chess-Playing Language Models. arXiv:2403.15498.
-- Gurnee & Tegmark (2024). Language Models Represent Space and Time. *ICLR 2024*.
-- Meta (2024). Better & Faster Large Language Models via Multi-Token Prediction. arXiv:2404.19737.
-- Microsoft Research (2025). Toward Consistent World Models with Multi-Token Prediction and Latent Semantic Enhancement. arXiv:2604.06155.
-- (2024). Next-Latent Prediction Transformers Learn Compact World Models. arXiv:2511.05963.
-- (2025). Beyond Multi-Token Prediction: Pretraining LLMs with Future Summaries. arXiv:2510.14751.
-- (2025). LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architecture. arXiv:2509.14252.
-- Li et al. (2025). From Word to World: Can LLMs be Implicit Text-based World Models? *ACL 2026*. arXiv:2512.18832.
-- (2025). Emergent Response Planning in LLM. arXiv:2502.06258.
-- (2025). Beyond Next-Token Prediction: A Standards-Aligned Survey of LLM Failure Modes and the Potential Role of World Models. *Electronics 15(5):966*.
-- (2025). From Next Token Prediction to STRIPS World Models. arXiv:2509.13389.
+[1] Ha, D., & Schmidhuber, J. (2018). World Models. *arXiv:1803.10122*.
+
+[2] LeCun, Y. (2022). A Path Towards Autonomous Machine Intelligence. *OpenReview*, v0.9.2, June 27, 2022.
+
+[3] Li, K., Hopkins, A.K., Bau, D., Viégas, F., Pfister, H., & Wattenberg, M. (2023). Emergent World Representations: Exploring a Sequence Model Trained on a Synthetic Task. *ICLR 2023*. arXiv:2210.13382.
+
+[4] Nanda, N., Lee, A., & Wattenberg, M. (2023). Emergent Linear Representations in World Models of Self-Supervised Sequence Models. *BlackboxNLP Workshop, EMNLP 2023*. arXiv:2309.00941.
+
+[5] Karvonen, A. (2024). Emergent World Models and Latent Variable Estimation in Chess-Playing Language Models. arXiv:2403.15498.
+
+[6] Gurnee, W., & Tegmark, M. (2024). Language Models Represent Space and Time. *ICLR 2024*. arXiv:2310.02207.
+
+[7] Gloeckle, F., Youbi Idrissi, B., Rozière, B., Lopez-Paz, D., & Synnaeve, G. (2024). Better & Faster Large Language Models via Multi-token Prediction. *ICML 2024*. arXiv:2404.19737.
+
+[8] DeepSeek-AI. (2024). DeepSeek-V3 Technical Report. arXiv:2412.19437.
+
+[9] Teoh, J., Tomar, M., Ahn, K., Hu, E.S., Pearce, T., Sharma, P., Krishnamurthy, A., Islam, R., Lamb, A., & Langford, J. (2025). Next-Latent Prediction Transformers Learn Compact World Models. arXiv:2511.05963.
+
+[10] Mahajan, D., Goyal, S., Youbi Idrissi, B., Pezeshki, M., Mitliagkas, I., Lopez-Paz, D., & Ahuja, K. (2025). Beyond Multi-Token Prediction: Pretraining LLMs with Future Summaries. arXiv:2510.14751.
+
+[11] Dong, Z., Zhou, Z., Liu, Z., Yang, C., & Lu, C. (2025). Emergent Response Planning in LLMs. *ICML 2025*. arXiv:2502.06258.
+
+[12] Núñez-Molina, C., Gómez, V., & Geffner, H. (2025). From Next Token Prediction to (STRIPS) World Models — Preliminary Results. arXiv:2509.13389.
+
+[13] Ding, J., Zhang, Y., Shang, Y., Feng, J., Zhang, Y., Zong, Z., Yuan, Y., Su, H., Li, N., Piao, J., Deng, Y., Sukiennik, N., Gao, C., Xu, F., & Li, Y. (2025). Understanding World or Predicting Future? A Comprehensive Survey of World Models. *ACM Computing Surveys*. arXiv:2411.14499.
+
+[14] Gupta, T., & Pruthi, D. (2026). Beyond World Models: Rethinking Understanding in AI Models. *AAAI 2026*. arXiv:2511.12239.
+
+[15] Li, Y., Wang, H., Qiu, J., Yin, Z., Zhang, D., Qian, C., Li, Z., Ma, P., Chen, G., Ji, H., & Wang, M. (2026). From Word to World: Can Large Language Models be Implicit Text-based World Models? *ACL 2026*. arXiv:2512.18832.
+
+[16] Zhong, Q., Liao, H., Qin, H., Zhou, M., Mao, R., Chen, W., & Chao, N. (2026). Toward Consistent World Models with Multi-Token Prediction and Latent Semantic Enhancement. *Microsoft Research Asia*. arXiv:2604.06155.
