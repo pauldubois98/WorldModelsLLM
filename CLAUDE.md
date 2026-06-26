@@ -48,4 +48,5 @@ Adapt the diagrams (using Tikz? or any tool that is appropriate).
 
 Remove the "we" in the article. Re-write the sentences without using "we".
 
-Wrtie a README.md file
+Write a README.md file
+Merge clains 1 and 2.
