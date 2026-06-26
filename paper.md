@@ -377,20 +377,20 @@ quadrantChart
     title Architecture design space: state type vs. planning horizon
     x-axis "Discrete token state" --> "Continuous latent state"
     y-axis "Single-step prediction" --> "Multi-step planning"
-    quadrant-1 LeCun's target
-    quadrant-2 Under-explored
-    quadrant-3 LeCun's starting point
-    quadrant-4 Unusual combination
-    Standard LLMs: [0.1, 0.05]
-    CoT / Extended Thinking: [0.2, 0.35]
-    MTP: [0.3, 0.6]
-    Future Summary: [0.4, 0.65]
-    Next-Latent Prediction: [0.7, 0.6]
-    LLM-JEPA: [0.75, 0.7]
-    JEPA / V-JEPA: [0.9, 0.9]
+    quadrant-1 Full world models
+    quadrant-2 Long-horizon token planners
+    quadrant-3 Standard next-token prediction
+    quadrant-4 Latent one-step predictors
+    Standard LLMs: [0.1, 0.1]
+    Chain of Thought: [0.15, 0.4]
+    MTP: [0.18, 0.58]
+    Future Summary: [0.42, 0.64]
+    Next-Latent Prediction: [0.68, 0.62]
+    LLM-JEPA: [0.78, 0.74]
+    JEPA / V-JEPA 2: [0.9, 0.9]
 ```
 
-**Figure 6.** Architectures in the (state type × planning horizon) design space. LeCun's framing treats this as a binary: lower-left vs. upper-right. The spectrum view reveals a densely populated intermediate region, including CoT as an in-spectrum mechanism that moves along the planning-horizon axis without changing the state space.
+**Figure 6.** Architectures in the (state type × planning horizon) design space. The diagonal from lower-left to upper-right traces the spectrum of Section 3: each step relaxes one LLM constraint. CoT is placed directly above Standard LLMs (same x-coordinate) because it increases the effective planning horizon *without* changing the state type — reasoning tokens are still discrete text. The spectrum view reveals a densely populated intermediate region that LeCun's binary framing overlooks.
 
 ---
 
