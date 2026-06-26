@@ -613,8 +613,10 @@ same spectrum.
 \begin{tikzpicture}
 \begin{axis}[
   width=12cm, height=8cm,
-  xlabel={State type (discrete token $\to$ continuous latent)},
-  ylabel={Planning horizon (single-step $\to$ multi-step)},
+  % xlabel={State type (discrete token $\to$ continuous latent)},
+  xlabel={State type},
+  % ylabel={Planning horizon (single-step $\to$ multi-step)},
+  ylabel={Planning horizon},
   xmin=0, xmax=1, ymin=0, ymax=1,
   xtick={0,0.5,1}, ytick={0,0.5,1},
   xticklabels={Discrete, , Continuous},
@@ -640,7 +642,7 @@ same spectrum.
       (0.18, 0.58)
       (0.42, 0.64)
       (0.68, 0.62)
-      (0.78, 0.74)
+      (0.86, 0.82)
       (0.90, 0.90)
     };
 
@@ -650,12 +652,9 @@ same spectrum.
   \node[font=\scriptsize, anchor=south west] at (0.18,0.58) {\;MTP};
   \node[font=\scriptsize, anchor=south west] at (0.42,0.64) {\;Future Summary};
   \node[font=\scriptsize, anchor=south west] at (0.68,0.62) {\;Next-Latent};
-  \node[font=\scriptsize, anchor=south west] at (0.78,0.74) {\;LLM-JEPA};
+  \node[font=\scriptsize, anchor=south west] at (0.86,0.82) {\;LLM-JEPA};
   \node[font=\scriptsize, anchor=south west] at (0.90,0.90) {\;JEPA / V-JEPA\,2};
 
-  % Diagonal spectrum line
-  \addplot[dashed, color=llmblue!40, line width=0.8pt]
-    coordinates {(0.05,0.05) (0.95,0.95)};
 \end{axis}
 \end{tikzpicture}
 \caption{Architectures in the (state type $\times$ planning horizon) design
