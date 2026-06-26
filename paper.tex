@@ -425,62 +425,67 @@ data, and a well-matched transformer architecture.
 
 \begin{figure}[h]
 \centering
-% TextWidth = 16cm (a4paper, 2.5cm margins).
-% 5 boxes × 2.2cm + 4 gaps × 1.35cm = 11.0 + 5.4 = 16.4cm ≈ fits.
-% Labels sit above 1.35cm-long arrows — enough for two short words at \tiny.
+% 5 boxes × 3.0cm + 4 gaps × 0.15cm = 15.6cm — fits in 16cm text width.
+% inner sep=4pt so node width = max(3.0, 2.65+0.28) = 3.0cm exactly.
+% Arrows arc above so they consume no horizontal space.
 \begin{tikzpicture}[
-  node distance=1.35cm,
-  spec/.style={rectangle, rounded corners=4pt, minimum width=2.2cm,
+  node distance=0.15cm,
+  spec/.style={rectangle, rounded corners=4pt, minimum width=3.0cm,
                minimum height=3.8cm, align=center, font=\footnotesize,
-               text width=2.1cm, draw=white!60, inner sep=4pt},
-  arr/.style={-{Stealth[length=6pt]}, thick, gray!60},
-  arrlbl/.style={font=\tiny\itshape, text=gray!70, align=center, text width=1.2cm}
+               text width=2.65cm, draw=white!60, inner sep=4pt},
+  arr/.style={-{Stealth[length=7pt]}, thick, gray!50},
+  arrlbl/.style={font=\small\itshape, text=gray!60, align=center}
 ]
-  \node[spec, fill=specA, text=llmblue] (ntp) {
-    \textbf{NTP / LLMs}\\[2pt]
-    \scriptsize GPT-4o, Claude, Llama\\[4pt]
-    \rule{1.7cm}{0.3pt}\\[2pt]
-    \footnotesize Predict: 1 next token\\[2pt]
-    Data: internet text\\$\sim\!10^{13}$\\[2pt]
+  \node[spec, fill=specA, text=llmblue]    (ntp)  {
+    \textbf{NTP / LLMs}\\[3pt]
+    \scriptsize GPT-4o, Claude, Llama\\[5pt]
+    \rule{2.2cm}{0.3pt}\\[3pt]
+    \footnotesize Predict: 1 next token\\[3pt]
+    Data: internet text\\$\sim\!10^{13}$\\[3pt]
     Arch: transformer \checkmark\checkmark\checkmark
   };
-  \node[spec, fill=specB, text=llmblue, right=of ntp] (mtp) {
-    \textbf{MTP}\\[2pt]
-    \scriptsize DeepSeek-V3, Ling-V2\\[4pt]
-    \rule{1.7cm}{0.3pt}\\[2pt]
-    \footnotesize Predict: $k$ next tokens\\[2pt]
-    Data: internet text\\$\sim\!10^{13}$\\[2pt]
+  \node[spec, fill=specB, text=llmblue,    right=of ntp] (mtp)  {
+    \textbf{MTP}\\[3pt]
+    \scriptsize DeepSeek-V3, Ling-V2\\[5pt]
+    \rule{2.2cm}{0.3pt}\\[3pt]
+    \footnotesize Predict: $k$ next tokens\\[3pt]
+    Data: internet text\\$\sim\!10^{13}$\\[3pt]
     Arch: transformer \checkmark\checkmark\checkmark
   };
-  \node[spec, fill=specC, text=llmblue!80, right=of mtp] (fs) {
-    \textbf{Future Summary}\\[2pt]
-    \scriptsize Mahajan et al.\ 2025\\[4pt]
-    \rule{1.7cm}{0.3pt}\\[2pt]
-    \footnotesize Predict: compressed future\\[2pt]
-    Data: internet text\\$\sim\!10^{12}$\\[2pt]
+  \node[spec, fill=specC, text=llmblue!80, right=of mtp] (fs)   {
+    \textbf{Future Summary}\\[3pt]
+    \scriptsize Mahajan et al.\ 2025\\[5pt]
+    \rule{2.2cm}{0.3pt}\\[3pt]
+    \footnotesize Predict: compressed future\\[3pt]
+    Data: internet text\\$\sim\!10^{12}$\\[3pt]
     Arch: transformer \checkmark\checkmark
   };
-  \node[spec, fill=specD, text=white, right=of fs] (nl) {
-    \textbf{Next-Latent}\\[2pt]
-    \scriptsize NextLat, LLM-JEPA\\[4pt]
-    \rule{1.7cm}{0.3pt}\\[2pt]
-    \footnotesize Predict: next latent state\\[2pt]
-    Data: self-supervised\\$\sim\!10^{11}$\\[2pt]
+  \node[spec, fill=specD, text=white,      right=of fs]  (nl)   {
+    \textbf{Next-Latent}\\[3pt]
+    \scriptsize NextLat, LLM-JEPA\\[5pt]
+    \rule{2.2cm}{0.3pt}\\[3pt]
+    \footnotesize Predict: next latent state\\[3pt]
+    Data: self-supervised\\$\sim\!10^{11}$\\[3pt]
     Arch: transformer? \checkmark
   };
-  \node[spec, fill=specE, text=white, right=of nl] (jepa) {
-    \textbf{JEPA}\\[2pt]
-    \scriptsize I-JEPA, V-JEPA\,2, Cosmos\\[4pt]
-    \rule{1.7cm}{0.3pt}\\[2pt]
-    \footnotesize Predict: action $\to$ latent\\[2pt]
-    Data: instrumented envs\\$\sim\!10^{9}$\\[2pt]
+  \node[spec, fill=specE, text=white,      right=of nl]  (jepa) {
+    \textbf{JEPA}\\[3pt]
+    \scriptsize I-JEPA, V-JEPA\,2, Cosmos\\[5pt]
+    \rule{2.2cm}{0.3pt}\\[3pt]
+    \footnotesize Predict: action $\to$ latent\\[3pt]
+    Data: instrumented envs\\$\sim\!10^{9}$\\[3pt]
     Arch: open question
   };
 
-  \draw[arr] (ntp.east) -- node[arrlbl, above=3pt]{relax\\granularity} (mtp.west);
-  \draw[arr] (mtp.east) -- node[arrlbl, above=3pt]{compress\\output} (fs.west);
-  \draw[arr] (fs.east)  -- node[arrlbl, above=3pt]{latent\\state} (nl.west);
-  \draw[arr] (nl.east)  -- node[arrlbl, above=3pt]{add\\actions} (jepa.west);
+  % Arrows arc above the boxes — no horizontal space consumed
+  \draw[arr] (ntp.north)  to[bend left=45]
+    node[above=3pt, pos=0.5, arrlbl]{relax\\granularity} (mtp.north);
+  \draw[arr] (mtp.north)  to[bend left=45]
+    node[above=3pt, pos=0.5, arrlbl]{compress\\output} (fs.north);
+  \draw[arr] (fs.north)   to[bend left=45]
+    node[above=3pt, pos=0.5, arrlbl]{latent\\state} (nl.north);
+  \draw[arr] (nl.north)   to[bend left=45]
+    node[above=3pt, pos=0.5, arrlbl]{add\\actions} (jepa.north);
 \end{tikzpicture}
 \caption{The spectrum from LLMs to JEPA. Each node shows the prediction
 objective, training data scale, and architecture fit. Moving right relaxes one
