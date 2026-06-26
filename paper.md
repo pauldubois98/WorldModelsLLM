@@ -346,60 +346,21 @@ quadrantChart
 
 ---
 
-## 5. Implications
-
-### 5.1 Research Prioritization
-
-If the spectrum framing is correct, the right question is not "LLMs or world models?" but "what level of world-model sophistication does this task require?" 
-Tasks requiring long-horizon physical simulation need JEPA-level architectures.
-Tasks requiring multi-step reasoning may be adequately served by MTP or CoT.
-Identifying the minimum necessary level avoids over-engineering.
-The containment hierarchy in Figure 3 provides a principled framework for this analysis.
-
-### 5.2 Transfer Across the Spectrum
-
-A model trained at the MTP level is a natural initialization for next-latent prediction, which in turn is a natural initialization for full JEPA.
-This architectural continuity is invisible in LeCun's binary framing, where switching to JEPA would require training from scratch with a fundamentally different objective.
-The spectrum view suggests that the transition should be incremental, with knowledge transferring up the hierarchy.
-
-### 5.3 Evaluation
-
-The evidence from OthelloGPT and related work suggests that internal activation probing is a better measure of world-model capacity than behavioral benchmarks alone.
-An LLM can fail a behavioral planning task while still having a rich internal world model.
-Conversely, a model can pass a behavioral task via heuristic shortcuts without a coherent world model, as Gupta & Pruthi (2025) discuss.
-Evaluation should decouple these: probe the activations for structural world-model properties, then separately evaluate planning behavior.
-
-### 5.4 CoT as an In-Spectrum Mechanism
-
-Chain-of-thought and extended thinking can be understood within the spectrum framework as increasing the effective planning horizon without changing the state space.
-They are a way of compensating for the "one token per step" constraint by externalizing the planning into the token stream itself.
-This is effectively converting multiple LLM forward passes (each a micro-step in the world model) into a multi-step trajectory in the text-state world.
-This explains both why CoT works and why it is brittle: it is an efficient compensatory mechanism, not a fundamental change in the world-model architecture.
-
----
-
-## 6. Conclusion
+## 4. Discussion and Conclusion
 
 We have argued for three claims:
 
-1. **LLMs are world models**
-Specifically, autoregressive LLMs fit exactly within the world-model formalism: the state space is token sequences, the transition is deterministic append, and the model provides the action-selection policy.
-The world model's actual state representation lives in the hidden activations, with the tokens serving as the interface.
+1. **LLMs are world models** — autoregressive LLMs fit exactly within the world-model formalism: the state space is token sequences, the transition is deterministic append, and the model provides the action-selection policy. The world model's actual state representation lives in the hidden activations, with the tokens serving as the interface.
 
-2. **World models generalize LLMs** 
-World models are a strictly larger class.
-LLMs are the degenerate special case with the most constrained state space (discrete tokens), smallest prediction step (one token), and no persistent state.
-The formal containment is LLMs ⊂ latent predictors ⊂ action-conditioned world models.
+2. **World models generalize LLMs** — world models are a strictly larger class. LLMs are the degenerate special case with the most constrained state space (discrete tokens), smallest prediction step (one token), and no persistent state. The formal containment is LLMs ⊂ latent predictors ⊂ action-conditioned world models.
 
-3. **The path is continuous**
-A spectrum of architectures (MTP, future summaries, next-latent prediction, LLM-JEPA, JEPA) populates the design space between the two poles.
-Each step relaxes one LLM constraint.
-The empirical record shows each step helps.
+3. **The path is continuous** — a spectrum of architectures (MTP, future summaries, next-latent prediction, LLM-JEPA, JEPA) populates the design space between the two poles. Each step relaxes one LLM constraint, and each step empirically helps.
 
-These three claims together constitute a reframing of the LLMs-vs-world-models debate.
-The question is not *whether* to abandon LLMs for world models, but *how far along the spectrum* to move for a given task.
-LeCun is right that the ultimate goal of action-conditioned latent-space world models is beyond what current LLMs can do.
-But the path there is a gradient ascent, not a discontinuous jump.
+These claims have concrete consequences. The right question is not "LLMs or world models?" but "what level of world-model sophistication does this task require?" Tasks requiring long-horizon physical simulation need JEPA-level architectures; tasks requiring multi-step reasoning may be adequately served by MTP or CoT. A model trained at the MTP level is also a natural initialization for next-latent prediction, which in turn initializes JEPA — architectural continuity that is invisible in LeCun's binary framing and suggests the transition should be incremental.
+
+Evaluation also benefits from the spectrum view. The OthelloGPT and chess results show that internal activation probing is a better measure of world-model capacity than behavioral benchmarks alone: an LLM can fail a planning task while having a rich internal world model, or pass it via heuristic shortcuts without one (Gupta & Pruthi, 2025). Probing the activations for structural world-model properties should be decoupled from evaluating planning behavior.
+
+LeCun is right that the ultimate goal — action-conditioned latent-space world models capable of closed-loop planning — is beyond what current LLMs can do. But the path there is gradient ascent, not a discontinuous jump.
 
 ---
 
