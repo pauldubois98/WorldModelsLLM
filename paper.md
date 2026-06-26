@@ -250,21 +250,23 @@ The world model is in the *activations*, not in the tokens.
 This is what the embedding in Section 2.2 predicts: the text tokens are the *interface* (the action space $A = V$), while the actual world-state representation lives in the latent space of the hidden states.
 
 ```mermaid
-graph LR
-    subgraph "Token interface"
-        T1["e4"] --> T2["e5"] --> T3["Nf3"] --> T4["Nc6"]
+graph TD
+    subgraph LLM["OthelloGPT (standard transformer)"]
+        direction TB
+        EMB["<b>Input embedding layer</b><br/>Move tokens → token vectors<br/><i>e.g. &quot;e4&quot;, &quot;e5&quot;, &quot;Nf3&quot;, &quot;Nc6&quot;</i>"]
+        TRF["<b>Transformer layers</b><br/>─────────────────────────────<br/>Hidden activations encode world state:<br/>board position · piece ownership<br/>legal moves · game phase<br/><i>(linearly decodable at &gt;99% accuracy)</i>"]
+        HEAD["<b>Output head (LM head)</b><br/>Hidden state → next token distribution<br/><i>over legal moves only</i>"]
+        EMB -->|"residual stream"| TRF
+        TRF -->|"residual stream"| HEAD
     end
-    subgraph "Latent world model (hidden states)"
-        H["Activations encode:\nboard position, piece ownership,\nlegal moves, game phase"]
-    end
-    subgraph "Output"
-        O["Next token distribution\nover legal moves"]
-    end
-    T4 --> H --> O
-    style H fill:#4caf50,color:#fff
+
+    style EMB fill:#1565c0,color:#fff
+    style TRF fill:#2e7d32,color:#fff
+    style HEAD fill:#1565c0,color:#fff
+    style LLM fill:#f5f5f5,stroke:#888
 ```
 
-**Figure 4.** In OthelloGPT (Li et al., 2023) and chess-playing LMs (Karvonen, 2024), the text tokens are the interface but the world model lives in the internal activations.
+**Figure 4.** OthelloGPT (Li et al., 2023) is a standard transformer trained only on move tokens. The *token interface* (blue) — input embedding and output head — handles discrete move symbols. The *transformer layers* (green) are where the world model resides: their hidden activations encode the full board state linearly, even though no board information is ever given as input. This maps directly to Claim 1: tokens are the interface ($A = V$), while the latent world state lives in the hidden activations.
 This is consistent with Claim 1: the state space $S = V^*$ is accessed via tokens, but the model builds a richer representation internally.
 
 The same structure appears in spatial and temporal reasoning (Gurnee et al., 2024) and in forward planning (Dong et al., 2025).
