@@ -4,9 +4,8 @@ An opinion paper arguing that large language models are a formal special case of
 
 ## Claims
 
-1. **LLMs are already world models** — a degenerate special case where the state space is token sequences and the only action is appending one token.
-2. **World models are a strict generalisation of LLMs**, not a replacement.
-3. **A natural continuous spectrum** runs from NTP to JEPA, with multi-token prediction, future-summary prediction, and next-latent prediction as intermediate stations.
+1. **LLMs are a degenerate special case of world models** — the state space is token sequences, the only action is appending one token, so world models are a strict generalisation of LLMs, not a replacement.
+2. **A natural continuous spectrum** runs from NTP to JEPA, with multi-token prediction, future-summary prediction, and next-latent prediction as intermediate stations.
 
 ## Building
 

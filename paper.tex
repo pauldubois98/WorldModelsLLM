@@ -59,18 +59,15 @@
 The AI community has framed the relationship between large language models (LLMs) and world models as a dichotomy: LLMs predict tokens; world models simulate reality.
 \citet{lecun2022path} argues that reaching general intelligence requires abandoning autoregressive token prediction in favour of latent-space architectures.
 This framing is unnecessarily binary.
-Three claims will be defended.
-First, LLMs are already world models, a degenerate special case in which the world state space is the set of all token sequences and the only permitted action is appending one token.
-Second, world models are therefore a strict generalisation of LLMs, not a replacement.
-Third, there is a natural continuous spectrum from NTP to JEPA, with multi-token prediction, future-summary prediction, and next-latent prediction as intermediate stations already populated by current research.
+Two claims will be defended.
+First, LLMs are a degenerate special case of world models: the state space is the set of all token sequences, the only action is appending one token, and world models are therefore a strict generalisation of LLMs, not a replacement.
+Second, there is a natural continuous spectrum from NTP to JEPA, with multi-token prediction, future-summary prediction, and next-latent prediction as intermediate stations already populated by current research.
 Moving along this spectrum relaxes the LLM constraints one by one.
 It also progressively surrenders the two practical advantages that make LLMs trainable at scale:
 internet-scale self-supervised data, and a transformer architecture co-designed for discrete token prediction.
 Both are examined as open research questions:
 the \emph{data question} (the cliff from self-supervised text to instrumented action-labelled environments) and the \emph{architecture question}
 (whether the transformer generalises to continuous-state prediction, or whether a new primitive is needed).
-% Claims~1 and~2 are novel framings not found in the prior literature;
-% Claim~3 is a unified conceptual argument over existing engineering work.
 \end{abstract}
 
 \newpage
@@ -146,7 +143,7 @@ State and action spaces are left intentionally abstract.}
 \subsection{Formal Embedding of LLMs}
 
 \begin{quote}
-\textbf{Claim~1 (novel):} Every autoregressive LLM can be formally embedded in the world-model formalism.
+\textbf{Claim:} Every autoregressive LLM can be formally embedded in the world-model formalism, making world models a strict generalisation of LLMs: $\text{LLMs} \subset \text{World Models}$.
 \end{quote}
 
 Let $V$ be the vocabulary (a finite set of tokens).
@@ -187,12 +184,7 @@ In the LLM case, the transition is trivial (append) and all content is in the po
 The LLM simultaneously acts as world simulator and agent.
 This conflation is a defining feature of the LLM special case.
 
-\subsection{The Containment Claim and Its Constraints}
-
-\begin{quote}
-\textbf{Claim~2 (novel):} World models are a strict generalisation of LLMs:
-$\text{LLMs} \subset \text{World Models}$.
-\end{quote}
+\subsection{LLM Constraints Within the World-Model Class}
 
 The containment is strict because general world models over continuous state spaces, conditioned on external actions, are not LLMs.
 Compared to a general world model, LLMs impose five constraints:
@@ -378,7 +370,7 @@ consistent pattern is that LLMs develop internal world representations far riche
 \section{The Continuous Spectrum}
 
 \begin{quote}
-\textbf{Claim~3 (novel framing):} There is a natural continuous spectrum running from NTP to JEPA, with each step relaxing exactly one LLM constraint.
+\textbf{Claim:} There is a natural continuous spectrum running from NTP to JEPA, with each step relaxing exactly one LLM constraint.
 Moving along this spectrum also progressively sacrifices the two practical advantages that make LLMs trainable at scale: internet-scale self-supervised
 data, and a well-matched transformer architecture.
 \end{quote}
