@@ -398,6 +398,10 @@ But the path there is a gradient ascent, not a discontinuous jump.
 
 ---
 
+*This opinion paper was written with the assistance of a constrained to natural language special case world model.*
+
+---
+
 ## References
 
 [1] Ha, D., & Schmidhuber, J. (2018). World Models. *arXiv:1803.10122*.
