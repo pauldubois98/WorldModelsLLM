@@ -190,7 +190,15 @@ graph LR
 
 **Next-Latent → JEPA** is where both practical advantages collapse simultaneously. LeCun's (2022) JEPA predicts the latent state of a future observation conditioned on an external agent action. Training now requires paired (observation, action, next observation) sequences from instrumented environments — orders of magnitude scarcer than text (~10⁹ samples vs ~10¹³ tokens). And the right architecture is an open question: existing JEPA models (I-JEPA, V-JEPA 2) work around this by re-discretizing inputs as image or video patches, effectively moving back toward the discrete-token end of the spectrum. Whether the transformer generalizes to truly continuous action-conditioned dynamics remains unresolved.
 
-### 3.2 The Architecture Question
+### 3.2 The Data Question
+
+The first three steps on the spectrum — NTP, MTP, and Future Summary — all train on internet text, either directly or with modest preprocessing. Even Next-Latent prediction can use internet-scale corpora: the supervision signal comes from the model's own hidden states, not from external labels. This is a crucial observation: moving to latent-state prediction does not require giving up internet-scale data, only changing the prediction target.
+
+The real data cliff is at the final step. JEPA requires paired (observation, action, next observation) sequences from instrumented environments — robotics rigs, driving simulators, game engines, or video with inferred agent actions. Such data is orders of magnitude scarcer than text (~10⁹ samples vs ~10¹³ tokens). V-JEPA 2 (Meta, 2025) approximates this by treating each video frame transition as an implicit action, but this is a workaround: true action-conditioned world models require environments that expose which action caused each transition.
+
+The practical bottleneck therefore *shifts* as you move up the spectrum: at the LLM end it is compute; at the JEPA end it is data collection and environment instrumentation. This asymmetry is underappreciated in debates that frame the gap as purely architectural.
+
+### 3.3 The Architecture Question
 
 The transformer's success with text is not accidental — the architecture and the task were co-designed. Self-attention over discrete positional embeddings, parallelized teacher-forcing, and a softmax prediction head are all engineered for sequences of discrete tokens.
 
@@ -198,9 +206,9 @@ So far, the transformer has extended further than expected, but via a recurring 
 
 At the far end of the spectrum, several alternatives have been proposed: state space models (Mamba) for explicit continuous-state recurrence; diffusion transformers (DiT) for continuous output prediction; hierarchical architectures for multi-scale temporal planning. It is reasonable speculation that what is missing for continuous-latent world models to take off is an analogous *moment of crystallization* — a single architecture as well-matched to continuous sequential prediction as the transformer is to discrete tokens. The field may be at a similar stage to NLP before 2017: multiple competing approaches, each solving part of the problem, waiting for the unifying abstraction.
 
-The data and architecture gaps interact: a better architecture for continuous-state prediction could reduce the need for action-labeled data by learning more efficiently from self-supervised signals. Progress may require advances on both fronts.
+The data and architecture gaps interact: a better architecture for continuous-state prediction could reduce the need for action-labeled data by learning more efficiently from self-supervised signals. Progress likely requires advances on both fronts simultaneously.
 
-### 3.3 LeCun's Critique Revisited
+### 3.4 LeCun's Critique Revisited
 
 LeCun's (2022) argument has two parts: (1) LLMs predict tokens, not world states, so they cannot plan; (2) JEPA is the right alternative paradigm. The spectrum view dissolves both.
 
@@ -234,7 +242,7 @@ quadrantChart
 
 We have shown that LLMs are world models — constrained ones — and that world models are their generalization. The practical consequence is that the question is not *whether* to abandon LLMs for world models, but *how far along the spectrum* a given task requires. Multi-step reasoning tasks may be well-served by MTP or CoT; long-horizon physical simulation requires the JEPA end. Each step along the spectrum is also a natural initialization for the next, suggesting an incremental transition rather than a cold start.
 
-The two open questions that define the research frontier are data and architecture. The intermediate spectrum steps (MTP through Next-Latent) are particularly attractive because they preserve both LLM practical advantages — internet-scale self-supervised training and a well-matched transformer architecture — while improving world-model capacity. The true break comes at the JEPA step, where both advantages disappear simultaneously: training data becomes scarce and the right architecture is unknown. What may be needed is not just more data but a new architectural primitive for continuous-state prediction, analogous to what the transformer was for text.
+The two open questions that define the research frontier are treated in Sections 3.2 and 3.3. The intermediate spectrum steps (MTP through Next-Latent) are particularly attractive because they preserve both LLM practical advantages — internet-scale self-supervised training and a well-matched transformer architecture — while improving world-model capacity. The true break comes at the JEPA step, where both advantages disappear simultaneously: training data becomes scarce and the right architecture is unknown. What may be needed is not just more data but a new architectural primitive for continuous-state prediction, analogous to what the transformer was for text.
 
 LeCun is right that the ultimate goal — action-conditioned latent-space world models capable of closed-loop planning — is beyond current LLMs. But the path there is gradient ascent, not a discontinuous jump. The open questions are what data and what architecture; the destination is already clear.
 
