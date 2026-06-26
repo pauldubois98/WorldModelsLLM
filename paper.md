@@ -279,77 +279,57 @@ This is precisely what one would expect from a world model whose interface is te
 
 ```mermaid
 graph LR
-    NTP["<b>NTP</b><br/>1 token / step<br/>token state<br/>(LLMs)"]
-    MTP["<b>MTP</b><br/>k tokens / step<br/>token state<br/>(Gloeckle et al., 2024)"]
-    FS["<b>Future Summary</b><br/>compressed future<br/>token state<br/>(Mahajan et al., 2025)"]
-    NLP["<b>Next-Latent</b><br/>1 latent step<br/>continuous S<br/>(Teoh et al., 2025)"]
-    JEPA["<b>JEPA</b><br/>action-conditioned<br/>latent state<br/>(LeCun, 2022)"]
+    NTP["<b>NTP · LLMs</b><br/>GPT-4o · Claude · Llama<br/>────────────────<br/>Predict: 1 next token<br/>Data: internet text · ~10¹³<br/>Arch: transformer ✓✓✓"]
+    MTP["<b>MTP</b><br/>DeepSeek-V3 · Ling-V2<br/>────────────────<br/>Predict: k next tokens<br/>Data: internet text · ~10¹³<br/>Arch: transformer ✓✓✓"]
+    FS["<b>Future Summary</b><br/>Mahajan et al., 2025<br/>────────────────<br/>Predict: compressed future<br/>Data: internet text · ~10¹²<br/>Arch: transformer ✓✓"]
+    NLP["<b>Next-Latent</b><br/>NextLat · LLM-JEPA<br/>────────────────<br/>Predict: next latent state<br/>Data: self-supervised · ~10¹¹<br/>Arch: transformer? ✓"]
+    JEPA["<b>JEPA</b><br/>I-JEPA · V-JEPA 2 · Cosmos<br/>────────────────<br/>Predict: action → latent<br/>Data: instrumented envs · ~10⁹<br/>Arch: open question"]
     NTP -->|"relax step<br/>granularity"| MTP
     MTP -->|"compress<br/>prediction target"| FS
     FS -->|"move to<br/>latent state"| NLP
     NLP -->|"add action<br/>conditioning"| JEPA
-    style NTP fill:#e3f2fd,color:#333
-    style MTP fill:#bbdefb,color:#333
-    style FS fill:#90caf9,color:#333
-    style NLP fill:#42a5f5,color:#333
+    style NTP fill:#e3f2fd,color:#1a237e
+    style MTP fill:#bbdefb,color:#1a237e
+    style FS fill:#90caf9,color:#1a237e
+    style NLP fill:#42a5f5,color:#fff
     style JEPA fill:#1565c0,color:#fff
 ```
 
-**Figure 5.** The spectrum from standard LLMs to JEPA-style world models. Each transition relaxes one constraint. All intermediate points are already instantiated in the literature.
+**Figure 5.** The spectrum from LLMs to JEPA-style world models. Each node shows three dimensions: the prediction objective, the training data available (rough scale), and the architecture fit. Moving right relaxes one world-model constraint at each step, but also degrades the two practical advantages of LLMs — internet-scale self-supervised data and a co-designed transformer architecture.
 
 ### 3.1 Step-by-Step Analysis
 
-**NTP → MTP** relaxes the "one token per step" constraint. Gloeckle et al. (2024) show that predicting the next $k$ tokens simultaneously via $k$ independent heads improves reasoning and code performance.
-Zhong et al. (2026) provide the theoretical mechanism: MTP induces *representational contractivity* via gradient coupling, which promotes convergence toward belief states — internal representations that track world state rather than surface token statistics.
-Importantly, MTP does not change the state space $S = V^*$; it only changes the prediction granularity.
+**NTP → MTP** relaxes the "one token per step" constraint. Gloeckle et al. (2024) show that predicting the next $k$ tokens simultaneously via $k$ independent heads improves reasoning and code performance (+15% on code benchmarks; adopted in DeepSeek-V3).
+Zhong et al. (2026) provide the theoretical mechanism: MTP induces *representational contractivity* via gradient coupling, promoting convergence toward internal belief states.
+Critically, this step costs nothing in terms of data or architecture: MTP trains on the same internet-scale text as NTP, using the same transformer, with only $k-1$ additional output heads. It is a near-free upgrade.
 
 **MTP → Future Summary** decouples the prediction target from the raw token space.
-Instead of predicting $k$ specific tokens, Mahajan et al. (2025) train an auxiliary head to predict a *compressed representation of the long-term future* — a bag-of-words summary or a reverse-LM embedding.
-This begins to move from token-level prediction toward abstract state prediction, while keeping $S = V^*$.
+Mahajan et al. (2025) train an auxiliary head to predict a *compressed representation of the long-term future* — a bag-of-words summary or a reverse-LM embedding — improving math and reasoning at 3B–8B scale.
+The training data remains internet text (with modest preprocessing overhead), and the transformer architecture is unchanged.
+This step begins to move from token-level prediction toward abstract state prediction while preserving both LLM practical advantages.
 
-**Future Summary → Next-Latent** moves the state itself from token sequences to continuous latent vectors.
-Teoh et al. (2025) propose Next-Latent Prediction (NextLat): a transformer trained to predict its own next latent state rather than the next output token.
-This is the key transition from discrete-state to continuous-state world models, and empirically improves planning performance and inference speed (up to 3.3×).
+**Future Summary → Next-Latent** is the first step where the prediction target fully leaves token space.
+Teoh et al. (2025) propose Next-Latent Prediction (NextLat): a transformer trained to predict its own next latent state rather than the next output token, improving planning performance and inference speed (up to 3.3×).
+Crucially, this step can still train on internet-scale text corpora — the supervision signal comes from the model's own hidden states, not from external labels.
+However, the architecture fit begins to weaken: the transformer was designed to predict discrete tokens, and predicting continuous latent vectors requires either diffusion-style output heads or architectural adaptations. The inductive bias is no longer perfectly matched.
 
-**Next-Latent → JEPA** adds conditioning on external actions.
+**Next-Latent → JEPA** is where both practical advantages break down simultaneously.
 LeCun's (2022) JEPA predicts the latent state of a future observation conditioned on an agent action, enabling genuine closed-loop planning.
-This is the final relaxation: the action space $A$ is now something external to the model (a robot's motor command, a web agent's click), not just "which token to append."
-
-Each step has been shown to outperform its predecessor: MTP yields +15% on code benchmarks (Gloeckle et al., 2024) and is adopted in DeepSeek-V3; future summaries improve math and reasoning at 3B–8B scale (Mahajan et al., 2025); JEPA-style models enable agent-conditioned rollouts for robotics and autonomous driving (V-JEPA 2, NVIDIA Cosmos).
+The training data is no longer internet text: it requires paired (observation, action, next observation) sequences from instrumented environments — robotics rigs, simulators, or video with inferred actions — which are orders of magnitude scarcer (~10⁹ samples vs. ~10¹³ tokens).
+And the architecture is an open question: existing JEPA models (I-JEPA, V-JEPA 2) work around this by re-discretizing inputs as image or video patches, effectively moving back toward the discrete-token end of the spectrum. Whether the transformer generalizes to truly continuous action-conditioned dynamics remains unresolved.
 
 ### 3.2 The Training Data Cost of Moving Up the Spectrum
 
-Each step toward a more general world model also relaxes the fourth constraint — training supervision — but at an increasing cost in data availability.
+As shown in Figure 5, each step toward a more general world model degrades data availability alongside the architectural constraint it relaxes.
+The first three steps — NTP, MTP, and Future Summary — all train on internet text, either directly or with modest preprocessing.
+This is the key observation: the transition from discrete to latent-state prediction (the Next-Latent step) does *not* require giving up internet-scale data, only changing the prediction target from tokens to the model's own hidden states.
 
-```mermaid
-graph LR
-    NTP2["<b>NTP</b><br/>Internet text<br/>self-supervised<br/>~10¹³ tokens"]
-    MTP2["<b>MTP</b><br/>Same internet text<br/>extra output heads<br/>~10¹³ tokens"]
-    FS2["<b>Future Summary</b><br/>Internet text<br/>+ summary extraction<br/>~10¹² tokens"]
-    NLP2["<b>Next-Latent</b><br/>Self-supervised<br/>latent trajectories<br/>~10¹¹ tokens"]
-    JEPA2["<b>JEPA</b><br/>Instrumented<br/>action-state pairs<br/>~10⁹ samples"]
-    NTP2 -->|"near-free"| MTP2
-    MTP2 -->|"low cost"| FS2
-    FS2 -->|"medium cost"| NLP2
-    NLP2 -->|"high cost"| JEPA2
-    style NTP2 fill:#e3f2fd,color:#333
-    style MTP2 fill:#bbdefb,color:#333
-    style FS2 fill:#90caf9,color:#333
-    style NLP2 fill:#42a5f5,color:#333
-    style JEPA2 fill:#1565c0,color:#fff
-```
+The real data cliff is at the final step.
+JEPA requires paired (observation, action, next observation) sequences from instrumented environments — robotics rigs, driving simulators, game engines, or video with inferred agent actions.
+Such data is orders of magnitude scarcer than text.
+V-JEPA 2 (Meta, 2025) approximates this by treating each video frame transition as an implicit action, but true action-conditioned world models require environments that expose the action that caused each transition — a fundamentally harder data collection problem.
 
-**Figure 7.** Training data availability (rough orders of magnitude) across the spectrum. The NTP objective is uniquely matched to internet-scale text. Each step toward JEPA requires more structured, harder-to-collect data, with a corresponding decrease in available scale.
-
-**NTP and MTP** share the same data: raw internet text, requiring no labeling. MTP adds $k-1$ extra prediction heads at training time but uses no additional data; the cost is purely computational.
-
-**Future summaries** still use internet text but require computing a compressed target (e.g., a bag-of-words summary or a reverse-LM embedding) for each training sequence. This is a modest preprocessing overhead, not a data-collection bottleneck.
-
-**Next-latent prediction** remains self-supervised — no labels or actions are needed — but the training signal is no longer directly over tokens. Models like NextLat train on the same corpora as LLMs, making this step relatively affordable. This is a crucial observation: the latent-prediction step does not require giving up internet-scale data, only changing the prediction target.
-
-**JEPA** requires paired (observation, action, next observation) sequences from instrumented environments — robotics rigs, driving simulators, game engines, or video with inferred agent actions. Such data is orders of magnitude scarcer than text. V-JEPA 2 (Meta, 2025) trains on large video datasets as a proxy, treating each frame transition as an implicit action, but this is an approximation: true action-conditioned world models require environments that expose the action that caused each transition.
-
-The practical implication is that **the bottleneck shifts as you move up the spectrum**: at the LLM end it is compute; at the JEPA end it is data collection and environment instrumentation. This asymmetry is underappreciated in discussions that frame the LLMs-vs-world-models debate as purely architectural.
+The practical implication is that **the bottleneck shifts as you move up the spectrum**: at the LLM end it is compute; at the JEPA end it is data collection and environment instrumentation. This asymmetry is underappreciated in discussions that frame the debate as purely architectural.
 
 ### 3.3 The Architecture Question
 
