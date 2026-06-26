@@ -185,13 +185,15 @@ Compared to a general world model, LLMs impose four constraints:
 | **Action granularity** | Semantic agent actions (change the world) | One micro-token per step |
 | **State persistence** | Explicit stored variable | Implicit — re-derived from context each pass |
 | **Training supervision** | Paired (state, action, next state) tuples | Next-token prediction on raw text |
+| **Layer architecture** | Open — SSMs, diffusion nets, hierarchical encoders, ... | Transformer, co-designed with discrete sequential tokens |
 
-The fourth constraint is the least obvious but arguably the most consequential.
+The fourth and fifth constraints are the least obvious but arguably the most consequential, and they are tightly coupled.
 Next-token prediction on text requires no labels, no sensors, and no instrumented environments — only text, of which the internet contains trillions of tokens.
 This is the deepest reason LLMs have scaled so far: the training objective is perfectly matched to the cheapest and most abundant data source humanity has ever produced.
-General world models, by contrast, require data that encodes how the world transitions under agent actions, which is far harder and more expensive to collect at scale.
+The transformer architecture was simultaneously co-evolved with this objective: self-attention over discrete positional embeddings, parallelized teacher-forcing, and a softmax prediction head are all engineered for sequences of discrete tokens.
+Moving up the spectrum therefore raises two coupled questions that are distinct from the architectural spectrum of Section 3: *what data do you train on?* and *what architecture do you use to process it?*
 These constraints are not bugs — discrete tokens are universal, autoregressive training is stable, and the context window is expressive.
-But they are constraints, and the fourth one creates a real tension when moving up the spectrum.
+But they are constraints, and together they create a practical barrier when moving toward latent-space world models.
 
 ```mermaid
 graph TD
@@ -349,7 +351,33 @@ graph LR
 
 The practical implication is that **the bottleneck shifts as you move up the spectrum**: at the LLM end it is compute; at the JEPA end it is data collection and environment instrumentation. This asymmetry is underappreciated in discussions that frame the LLMs-vs-world-models debate as purely architectural.
 
-### 3.3 LeCun's Critique Revisited
+### 3.3 The Architecture Question
+
+The transformer's success with text is not accidental — the architecture and the task were co-designed.
+Self-attention treats an input as a set of discrete, positionally-encoded tokens and computes pairwise interactions among them; this is exactly the right inductive bias for sequences of words or subwords.
+The question is how far this inductive bias extends as we move up the spectrum.
+
+The answer so far is: farther than expected, but with a recurring workaround.
+Vision Transformers (Dosovitskiy et al., 2021) process images by splitting them into fixed-size patches and treating each patch as a token — effectively re-discretizing a continuous input to regain the discrete-token interface.
+V-JEPA 2 (Meta, 2025) applies the same idea to video, using a space-time patch tokenizer before a standard transformer predictor.
+In both cases, the transformer is not directly processing a continuous state; it is processing a *discretized approximation* of one.
+This pattern — discretize, then apply transformer — is itself a move back toward the LLM end of the spectrum, revealing that the architecture's strength is coupled to the discrete-token assumption.
+
+At the far end of the spectrum, where states are truly continuous and transitions are conditioned on external actions, the right architecture is less clear.
+Several alternatives have been proposed:
+
+- **State space models** (S4, Mamba) replace attention with learned recurrence over continuous latent states, providing an explicit state-tracking mechanism better suited to world-model dynamics.
+- **Diffusion transformers** (DiT) use a transformer backbone but predict continuous outputs via a denoising process, enabling prediction in continuous spaces without discretization.
+- **Hierarchical architectures** process temporal sequences at multiple scales, which is natural for world models that must plan at both the fine-grained action level and the coarse goal level.
+
+It is speculation — but reasonable speculation — that what is missing for non-text latent world models to match the transformer's dominance in NLP is an analogous *moment of crystallization*: a single architecture, possibly a transformer variant or a new class altogether, that is as well-matched to continuous-state sequential prediction as the transformer is to discrete-token prediction.
+The transformer took a decade of NLP research (RNNs, LSTMs, CNNs for text) before arriving as the right abstraction.
+World models over continuous latent states may be at a similar stage: multiple competing architectures, each solving part of the problem, waiting for the synthesis.
+
+Importantly, this gap is separate from the data gap of Section 3.2, though they interact: a better architecture for latent-state world models might reduce the amount of action-labeled data needed by learning more efficiently from self-supervised signals.
+Progress may require advances on both fronts simultaneously, which is part of why the intermediate spectrum steps — where the transformer still works and internet-scale text is still usable — are the most tractable near-term direction.
+
+### 3.4 LeCun's Critique Revisited
 
 LeCun's (2022) argument has two parts: (1) LLMs predict tokens, not world states, so they cannot plan; (2) the right alternative is JEPA, a fundamentally different paradigm. The spectrum dissolves both.
 
@@ -398,9 +426,15 @@ These claims have concrete consequences. The right question is not "LLMs or worl
 
 Evaluation also benefits from the spectrum view. The OthelloGPT and chess results show that internal activation probing is a better measure of world-model capacity than behavioral benchmarks alone: an LLM can fail a planning task while having a rich internal world model, or pass it via heuristic shortcuts without one (Gupta & Pruthi, 2025). Probing the activations for structural world-model properties should be decoupled from evaluating planning behavior.
 
-The spectrum view also clarifies the key practical tension LeCun's framing obscures: moving toward more general world models does not just require architectural changes, it requires different — and scarcer — training data. The NTP objective is uniquely matched to internet-scale text, an advantage that disappears as you move toward action-conditioned latent prediction. The steps that preserve self-supervised training on text (MTP, future summaries, next-latent prediction) are therefore not only architecturally intermediate but also practically privileged: they improve world-model capacity while retaining access to the training data abundance that makes LLMs work.
+The spectrum view also clarifies two coupled practical tensions that LeCun's binary framing obscures.
 
-LeCun is right that the ultimate goal — action-conditioned latent-space world models capable of closed-loop planning — is beyond what current LLMs can do. But the path there is gradient ascent, not a discontinuous jump, and the steps closest to the LLM end of the spectrum are the ones we can actually train at scale today.
+The first is **data**. The NTP objective is uniquely matched to internet-scale text, an advantage that erodes as you move toward action-conditioned latent prediction. The spectrum steps that preserve self-supervised training on text (MTP, future summaries, next-latent prediction) are therefore not only architecturally intermediate but practically privileged: they improve world-model capacity while retaining access to the training data abundance that makes LLMs work.
+
+The second is **architecture**. The transformer was co-designed with the discrete-token assumption; moving to continuous latent states requires either adapting it (discretization via patches, diffusion objectives) or finding a new architecture as well-matched to latent-state dynamics as the transformer is to text. This architectural gap is arguably as significant as the data gap, and the two interact: a better architecture for continuous-state prediction could reduce the amount of action-labeled data needed. What remains to be found — and this is speculation — is something like a "latent-state transformer": an architecture for which continuous sequential prediction is as natural as next-token prediction is for the original transformer. State space models (Mamba), diffusion transformers (DiT), and hierarchical encoders are candidates, but no clear winner has emerged.
+
+The intermediate spectrum steps are thus doubly attractive: they improve world-model capacity while preserving the two concrete advantages of LLMs — internet-scale self-supervised data and a well-matched architecture — for as long as possible.
+
+LeCun is right that the ultimate goal — action-conditioned latent-space world models capable of closed-loop planning — is beyond what current LLMs can do. But the path there is gradient ascent, not a discontinuous jump. The remaining open questions — what data, and what architecture — define the research agenda, not the destination.
 
 ---
 
