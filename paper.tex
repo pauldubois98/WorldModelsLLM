@@ -106,7 +106,7 @@ No prior work makes the formal containment claim or unifies these architectures 
 \subsection{World Model Formalism}
 
 A world model is a tuple $(S, A, T, \rho_0)$: $S$ is the state space, $A$ the action space, $T : S \times A \to \mathcal{P}(S)$ the transition function, and $\rho_0$ the initial state distribution.
-Planning proceeds by iterative querying of $T$ to simulate a trajectory $(s_0, a_0, s_1, a_1, \ldots)$ in imagination before committing to real actions \citep{ha2018worldmodels}.
+Planning proceeds by iterative querying of $T$ to simulate a trajectory $(s_0, a_0, s_1, a_1, \ldots)$ in imagination before committing to real actions \citep{ha2018worldmodels} (Figure~\ref{fig:wm}).
 
 \begin{figure}[h]
 \centering
@@ -154,6 +154,7 @@ Define:
   \item $T(s, a) = \delta_{s \cdot a}$: the transition is \emph{deterministic}, appending token $a$ to sequence $s$ yields $s \cdot a$
   \item The LLM provides $\pi_\theta : V^* \to \mathcal{P}(V)$: the policy for selecting the next action
 \end{itemize}
+Figure~\ref{fig:llm-wm} illustrates this mapping concretely.
 
 \begin{figure}[h]
 \centering
@@ -187,7 +188,8 @@ This conflation is a defining feature of the LLM special case.
 \subsection{LLM Constraints Within the World-Model Class}
 
 The containment is strict because general world models over continuous state spaces, conditioned on external actions, are not LLMs.
-Compared to a general world model, LLMs impose five constraints:
+Figure~\ref{fig:containment} shows the resulting subset hierarchy.
+Compared to a general world model, LLMs impose five constraints (Table~\ref{tab:constraints}):
 
 \newcommand{\rowA}{\rowcolor{gray!12}}
 \newcommand{\rowB}{\rowcolor{white}}
@@ -318,7 +320,7 @@ This framing predicts that LLMs should develop internal world-model representati
 OthelloGPT \citep{li2023othello,nanda2023othello} is the cleanest demonstration:
 trained only on move tokens, its hidden activations encode the full board state linearly at $>$99\% accuracy.
 The world model is in the \emph{activations}, not in the tokens;
-The tokens are the interface ($A = V$), while the latent world state lives in the hidden states.
+the tokens are the interface ($A = V$), while the latent world state lives in the hidden states (Figure~\ref{fig:othello}).
 
 \begin{figure}[h]
 \centering
@@ -447,6 +449,8 @@ Moving right relaxes one world-model constraint but also degrades both LLM pract
 
 \subsection{Step-by-Step Analysis}
 
+Figure~\ref{fig:spectrum} shows the five stations of the spectrum; the following paragraphs examine each transition.
+
 \paragraph{NTP $\to$ MTP.} This step relaxes the ``one token per step'' constraint.
 \citet{gloeckle2024mtp}
 show that predicting the next $k$ tokens simultaneously via $k$ independent heads improves reasoning and code performance (+15\% on MBPP; adopted in DeepSeek-V3).
@@ -538,7 +542,7 @@ LeCun's critique applies to the interface, not the internal representation.
 Chain-of-thought (CoT) and extended thinking (DeepSeek-R1, OpenAI o3) can be understood as LLMs moving along the spectrum's step-granularity axis \emph{without architectural change}.
 Generating intermediate reasoning tokens increases the effective planning horizon within the token-state world model.
 \citet{dong2025planning} show that even without CoT, the hidden state already encodes a rough plan for the full response.
-JEPA is not a different paradigm; it is the far end of the same spectrum.
+JEPA is not a different paradigm; it is the far end of the same spectrum (Figure~\ref{fig:quadrant}).
 
 \begin{figure}[h]
 \centering
