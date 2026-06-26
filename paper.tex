@@ -387,11 +387,11 @@ world state lives in the hidden states.
   \draw[arr] (emb) -- node[lbl, right]{residual stream} (trf);
   \draw[arr] (trf) -- node[lbl, right]{residual stream} (head);
 
-  % Brace on the left
-  \draw[decorate, decoration={brace, amplitude=5pt}, thick, llmblue!50]
-    ([xshift=-4.9cm]trf.north) -- ([xshift=-4.9cm]trf.south)
-    node[midway, left=6pt, font=\footnotesize, text=llmblue!70,
-         align=right] {world model\\lives here};
+  % Arrow on the left indicating where the world model lives
+  \node[font=\footnotesize, text=nodegrn!70, align=right,
+        left=1.2cm of trf] (wmlbl) {world model\\lives here};
+  \draw[-{Stealth[length=7pt]}, thick, nodegrn!70] (wmlbl.east) -- (trf.west);
+  % Brace
   \draw[decorate, decoration={brace, amplitude=5pt}, thick, gray!50]
     ([xshift=4.9cm]emb.north) -- ([xshift=4.9cm]head.south)
     node[midway, right=6pt, font=\footnotesize, text=gray!70,
