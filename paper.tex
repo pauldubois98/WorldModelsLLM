@@ -60,16 +60,17 @@ The AI community has framed the relationship between large language models (LLMs
 \citet{lecun2022path} argues that reaching general intelligence requires abandoning autoregressive token prediction in favour of latent-space architectures.
 This framing is unnecessarily binary.
 Three claims will be defended.
-\textbf{(1)}~LLMs are already world models, a degenerate special case in which the world state space is the set of all token sequences and the only permitted action is appending one token.
-\textbf{(2)}~World models are therefore a strict generalisation of LLMs, not a replacement.
-\textbf{(3)}~There is a natural continuous spectrum from NTP to JEPA, with multi-token prediction, future-summary prediction, and next-latent prediction as intermediate stations already populated by current research.
+First, LLMs are already world models, a degenerate special case in which the world state space is the set of all token sequences and the only permitted action is appending one token.
+Second, world models are therefore a strict generalisation of LLMs, not a replacement.
+Third, there is a natural continuous spectrum from NTP to JEPA, with multi-token prediction, future-summary prediction, and next-latent prediction as intermediate stations already populated by current research.
 Moving along this spectrum relaxes the LLM constraints one by one.
 It also progressively surrenders the two practical advantages that make LLMs trainable at scale:
 internet-scale self-supervised data, and a transformer architecture co-designed for discrete token prediction.
 Both are examined as open research questions:
 the \emph{data question} (the cliff from self-supervised text to instrumented action-labelled environments) and the \emph{architecture question}
 (whether the transformer generalises to continuous-state prediction, or whether a new primitive is needed).
-Claims~1 and~2 are novel framings not found in the prior literature; Claim~3 is a unified conceptual argument over existing engineering work.
+% Claims~1 and~2 are novel framings not found in the prior literature;
+% Claim~3 is a unified conceptual argument over existing engineering work.
 \end{abstract}
 
 \newpage
@@ -105,7 +106,7 @@ No prior work makes the formal containment claim or unifies these architectures 
 % ════════════════════════════════════════════════════════════════════════════
 \section{LLMs as a Special Case of World Models}
 
-\subsection{The World Model Formalism}
+\subsection{World Model Formalism}
 
 A world model is a tuple $(S, A, T, \rho_0)$: $S$ is the state space, $A$ the action space, $T : S \times A \to \mathcal{P}(S)$ the transition function, and $\rho_0$ the initial state distribution.
 Planning proceeds by iterative querying of $T$ to simulate a trajectory $(s_0, a_0, s_1, a_1, \ldots)$ in imagination before committing to real actions \citep{ha2018worldmodels}.
@@ -142,7 +143,7 @@ State and action spaces are left intentionally abstract.}
 \label{fig:wm}
 \end{figure}
 
-\subsection{The Formal Embedding of LLMs}
+\subsection{Formal Embedding of LLMs}
 
 \begin{quote}
 \textbf{Claim~1 (novel):} Every autoregressive LLM can be formally embedded in the world-model formalism.
