@@ -198,9 +198,10 @@ Let $V$ be the vocabulary (a finite set of tokens). Define:
   arr/.style={-{Stealth[length=5pt]}, thick},
   lbl/.style={font=\footnotesize\itshape, midway, above=2pt}
 ]
-  \node[box] (s0) {State $s_t$\\[3pt]\footnotesize\texttt{"The cat sat on the"}};
-  \node[act, right=2.0cm of s0] (a) {Action $a_t$\\[3pt]\footnotesize\texttt{"mat"}};
-  \node[box, right=2.0cm of a] (s1) {State $s_{t+1}$\\[3pt]\footnotesize\texttt{"The cat sat on the mat"}};
+  \node[box] (s0) {State $s_t$\\[2pt]\footnotesize$=$ token sequence\\[2pt]\footnotesize\texttt{"The cat sat on the"}};
+  \node[act, right=3.2cm of s0] (a) {Action $a_t$\\[2pt]\footnotesize$=$ next token\\[2pt]\footnotesize\texttt{"mat"}};
+  % \node[box, right=3.2cm of a] (s1) {State $s_{t+1}$\\[2pt]\footnotesize$=$ token sequence\\[2pt]\footnotesize \texttt{"The cat sat on the mat"}};
+  \node[box, right=3.2cm of a] (s1) {State $s_{t+1}$\\[2pt]\footnotesize \texttt{"The cat sat on the mat"}};
 
   \draw[arr, llmblue!70] (s0) -- node[lbl]{LLM policy $\pi(\cdot|s_t)$} (a);
   \draw[arr, orange!70]  (a)  -- node[lbl]{deterministic append} (s1);
