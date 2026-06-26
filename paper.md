@@ -269,7 +269,7 @@ This is precisely what one would expect from a world model whose interface is te
 
 ## 3. The Continuous Spectrum
 
-> **Claim 3 (novel framing of existing work):** There is a natural continuous spectrum of architectures parameterized by *how much world-state evolution is modeled per forward pass*, running from standard NTP through MTP, future summary prediction, and next-latent prediction to full JEPA. Each step relaxes exactly one of the LLM constraints in Section 2.3. This spectrum is already densely populated.
+> **Claim 3 (novel framing of existing work):** There is a natural continuous spectrum of architectures parameterized by *how much world-state evolution is modeled per forward pass*, running from standard NTP through MTP, future summary prediction, and next-latent prediction to full JEPA. Each step relaxes exactly one of the LLM constraints in Section 2.3. This spectrum is already densely populated — and it directly answers LeCun's critique.
 
 ```mermaid
 graph LR
@@ -294,56 +294,35 @@ graph LR
 ### 3.1 Step-by-Step Analysis
 
 **NTP → MTP** relaxes the "one token per step" constraint. Gloeckle et al. (2024) show that predicting the next $k$ tokens simultaneously via $k$ independent heads improves reasoning and code performance.
-Zhong et al. (2026) provide the theoretical mechanism: MTP induces *representational contractivity* via gradient coupling, which promotes convergence toward belief states. The states are internal representations that track world state rather than surface token statistics.
-The model must now represent a $k$-step trajectory, not just the next token.
+Zhong et al. (2026) provide the theoretical mechanism: MTP induces *representational contractivity* via gradient coupling, which promotes convergence toward belief states — internal representations that track world state rather than surface token statistics.
 Importantly, MTP does not change the state space $S = V^*$; it only changes the prediction granularity.
 
 **MTP → Future Summary** decouples the prediction target from the raw token space.
-Instead of predicting $k$ specific tokens, Mahajan et al. (2025) train an auxiliary head to predict a *compressed representation of the long-term future*.
-That is, a bag-of-words summary or a reverse-LM embedding.
+Instead of predicting $k$ specific tokens, Mahajan et al. (2025) train an auxiliary head to predict a *compressed representation of the long-term future* — a bag-of-words summary or a reverse-LM embedding.
 This begins to move from token-level prediction toward abstract state prediction, while keeping $S = V^*$.
 
 **Future Summary → Next-Latent** moves the state itself from token sequences to continuous latent vectors.
-Teoh et al. (2025) propose Next-Latent Prediction (NextLat):
-a transformer trained with an auxiliary objective to predict its own next latent state rather than the next output token.
-This is the key transition from discrete-state to continuous-state world models.
-The authors show it improves planning task performance and generates more compact, reusable internal representations.
-Zhong et al. (2026) separately show that anchoring MTP predictions to ground-truth hidden state trajectories (LSE-MTP) achieves a similar bridging effect.
+Teoh et al. (2025) propose Next-Latent Prediction (NextLat): a transformer trained to predict its own next latent state rather than the next output token.
+This is the key transition from discrete-state to continuous-state world models, and empirically improves planning performance and inference speed (up to 3.3×).
 
 **Next-Latent → JEPA** adds conditioning on external actions.
-LeCun's (2022) JEPA predicts the latent state of the future observation conditioned on an agent action, enabling genuine closed-loop planning.
+LeCun's (2022) JEPA predicts the latent state of a future observation conditioned on an agent action, enabling genuine closed-loop planning.
 This is the final relaxation: the action space $A$ is now something external to the model (a robot's motor command, a web agent's click), not just "which token to append."
 
-### 3.2 Evidence Each Step Is Beneficial
+Each step has been shown to outperform its predecessor: MTP yields +15% on code benchmarks (Gloeckle et al., 2024) and is adopted in DeepSeek-V3; future summaries improve math and reasoning at 3B–8B scale (Mahajan et al., 2025); JEPA-style models enable agent-conditioned rollouts for robotics and autonomous driving (V-JEPA 2, NVIDIA Cosmos).
 
-Each intermediate point has been shown to outperform its predecessor on relevant tasks:
+### 3.2 LeCun's Critique Revisited
 
-- **NTP → MTP**: +15% on MBPP code benchmarks (Gloeckle et al., 2024); adopted in DeepSeek-V3 (DeepSeek, 2024)
-- **MTP → Future Summary**: improvements on math and reasoning for 3B and 8B models (Mahajan et al., 2025)
-- **→ Next-Latent**: better planning task performance and up to 3.3× inference speedup (Teoh et al., 2025)
-- **→ JEPA**: enables agent-conditioned rollouts for robotics, video prediction, and autonomous driving (V-JEPA 2, Bardes et al., 2025; NVIDIA Cosmos, 2025)
+LeCun's (2022) argument has two parts: (1) LLMs predict tokens, not world states, so they cannot plan; (2) the right alternative is JEPA, a fundamentally different paradigm. The spectrum dissolves both.
 
-The empirical success of each step is independent evidence that the spectrum is real: improving the world-model properties of an architecture consistently yields performance gains.
+**On (1).** LeCun's "tokens, not states" claim conflates the *interface* with the *representation*.
+The OthelloGPT and chess results (Li et al., 2023; Nanda et al., 2023; Karvonen, 2024) show that rich world-state structure is linearly encoded in the hidden activations — not in the tokens.
+The tokens are the action space $A = V$; the world model is in the hidden states.
+LeCun's critique applies to the interface of LLMs, not their internal representations.
 
----
-
-## 4. Addressing LeCun's Critique
-
-LeCun's (2022) argument against LLMs has two parts.
-First, LLMs predict tokens, not world states, so they cannot plan.
-Second, the right alternative is JEPA-style latent world models, a fundamentally different paradigm.
-Our analysis reveals a gap in both parts.
-
-**On the first part.** LeCun's "tokens, not states" claim conflates the *interface* with the *representation*.
-As Section 2.4 documents, the evidence from OthelloGPT (Li et al., 2023; Nanda et al., 2023), chess models (Karvonen, 2024), and spatial reasoning (Gurnee et al., 2024) all show that rich, non-textual world-state structure is linearly encoded in the hidden activations, not in the tokens themselves.
-The tokens are the action space $A = V$ in our formalism; the world model is in the hidden states.
-LeCun's critique applies to the *interface* of LLMs, not their *internal representations*.
-
-**On the second part.** Chain-of-thought (CoT) reasoning and scratchpad techniques can be understood as LLMs compensating for the token-level granularity constraint *within* the token-state world model.
-By generating explicit intermediate reasoning tokens, the model increases its effective planning horizon without architectural change.
+**On (2).** Chain-of-thought (CoT) and extended thinking (DeepSeek-R1, OpenAI o3) can be understood as LLMs moving along the spectrum's step-granularity axis *without architectural change*: by generating explicit intermediate reasoning tokens, the model increases its effective planning horizon within the token-state world model.
 Dong et al. (2025) show that even without CoT, the hidden state at the prompt level already encodes a rough plan for the full response.
-Extended thinking models (e.g., DeepSeek-R1, OpenAI o3) push this further, generating thousands of reasoning tokens before answering.
-This is effectively moving along the spectrum's step-granularity axis without changing the state space.
+JEPA is not a different paradigm — it is the far end of the same spectrum.
 
 ```mermaid
 quadrantChart
@@ -363,9 +342,7 @@ quadrantChart
     JEPA / V-JEPA: [0.9, 0.9]
 ```
 
-**Figure 6.** Architectures plotted on the design space of (state type × planning horizon). LeCun's framing treats this as a binary: lower-left vs. upper-right. The spectrum view reveals a populated intermediate region. Chain-of-thought and extended thinking move along the vertical axis (planning horizon) within the token-state quadrant.
-
-The binary framing also has a practical cost: it suggests that the right response to LLM limitations is always to move to JEPA, when in fact many improvements are achievable by moving along intermediate steps of the spectrum at much lower cost (no architectural change, no retraining from scratch).
+**Figure 6.** Architectures in the (state type × planning horizon) design space. LeCun's framing treats this as a binary: lower-left vs. upper-right. The spectrum view reveals a densely populated intermediate region, including CoT as an in-spectrum mechanism that moves along the planning-horizon axis without changing the state space.
 
 ---
 
