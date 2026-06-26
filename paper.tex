@@ -137,31 +137,31 @@ imagination before committing to real actions \citep{ha2018worldmodels}.
 
 \begin{figure}[h]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  node distance=1.4cm and 1.8cm,
+  node distance=1.6cm and 2.0cm,
   state/.style={rectangle, rounded corners=4pt, draw=llmblue!60,
-                fill=llmblue!10, minimum width=1.8cm, minimum height=0.8cm,
-                font=\small},
-  trans/.style={rectangle, rounded corners=4pt, draw=nodegrn!80,
-                fill=nodegrn!20, minimum width=2.2cm, minimum height=0.8cm,
-                font=\small},
-  arr/.style={-{Stealth[length=5pt]}, thick, llmblue!70},
-  lbl/.style={font=\footnotesize\itshape, text=gray}
+                fill=llmblue!10, minimum width=2.0cm, minimum height=0.8cm,
+                align=center, font=\small},
+  trans/.style={rectangle, rounded corners=4pt,
+                draw={rgb,255:red,74;green,144;blue,217},
+                fill={rgb,255:red,74;green,144;blue,217},
+                text=white, minimum width=2.6cm, minimum height=0.8cm,
+                align=center, font=\small},
+  arr/.style={-{Stealth[length=5pt]}, thick, gray!60},
+  lbl/.style={font=\footnotesize\itshape, text=gray!80, midway, above=2pt}
 ]
-  \node[state] (s0) {$s_t$};
-  \node[trans, right=of s0] (T0) {$T(s_t,a_t)$};
-  \node[state, right=of T0] (s1) {$s_{t+1}$};
-  \node[trans, right=of s1] (T1) {$T(s_{t+1},a_{t+1})$};
-  \node[state, right=of T1] (s2) {$s_{t+2}$};
+  \node[state] (s0) {State $s_t$};
+  \node[trans, right=of s0] (T0) {Transition\\$T(s_t,a_t)$};
+  \node[state, right=of T0] (s1) {State $s_{t+1}$};
+  \node[trans, right=of s1] (T1) {Transition\\$T(s_{t+1},a_{t+1})$};
+  \node[state, right=of T1] (s2) {State $s_{t+2}$};
 
-  \draw[arr] (s0) -- (T0);
-  \draw[arr] (T0) -- (s1);
-  \draw[arr] (s1) -- (T1);
-  \draw[arr] (T1) -- (s2);
-
-  \node[lbl, above=0.15cm of T0] {action $a_t$};
-  \node[lbl, above=0.15cm of T1] {action $a_{t+1}$};
-\end{tikzpicture}
+  \draw[arr] (s0) -- node[lbl]{action $a_t$} (T0);
+  \draw[arr] (T0) -- node[lbl]{sample} (s1);
+  \draw[arr] (s1) -- node[lbl]{action $a_{t+1}$} (T1);
+  \draw[arr] (T1) -- node[lbl]{sample} (s2);
+\end{tikzpicture}}
 \caption{A world model iteratively applies the transition function to simulate
 multi-step trajectories. State and action spaces are left intentionally
 abstract.}
