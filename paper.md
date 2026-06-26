@@ -177,17 +177,21 @@ This conflation is a defining feature of the LLM special case, and we return to 
 The embedding above establishes that every LLM is a world model with specific constraints.
 The containment is strict because general world models over continuous state spaces, with multi-step transitions, conditioned on external actions, are not LLMs.
 LeCun's JEPA is a point in the larger class; an LLM is a point in the smaller, constrained class.
-Compared to a general world model, LLMs impose three constraints:
+Compared to a general world model, LLMs impose four constraints:
 
 | Constraint | General World Model | LLM |
 |---|---|---|
 | **State representation** | Arbitrary — continuous, multimodal, latent | Discrete token sequences only |
 | **Action granularity** | Semantic agent actions (change the world) | One micro-token per step |
 | **State persistence** | Explicit stored variable | Implicit — re-derived from context each pass |
+| **Training supervision** | Paired (state, action, next state) tuples | Next-token prediction on raw text |
 
-These constraints are not bugs.
-In fact, discrete tokens are universal, autoregressive training is stable, and the context window is expressive.
-But they are constraints, and relaxing them progressively leads to the more powerful world models of Figure 3.
+The fourth constraint is the least obvious but arguably the most consequential.
+Next-token prediction on text requires no labels, no sensors, and no instrumented environments — only text, of which the internet contains trillions of tokens.
+This is the deepest reason LLMs have scaled so far: the training objective is perfectly matched to the cheapest and most abundant data source humanity has ever produced.
+General world models, by contrast, require data that encodes how the world transitions under agent actions, which is far harder and more expensive to collect at scale.
+These constraints are not bugs — discrete tokens are universal, autoregressive training is stable, and the context window is expressive.
+But they are constraints, and the fourth one creates a real tension when moving up the spectrum.
 
 ```mermaid
 graph TD
@@ -311,7 +315,41 @@ This is the final relaxation: the action space $A$ is now something external to 
 
 Each step has been shown to outperform its predecessor: MTP yields +15% on code benchmarks (Gloeckle et al., 2024) and is adopted in DeepSeek-V3; future summaries improve math and reasoning at 3B–8B scale (Mahajan et al., 2025); JEPA-style models enable agent-conditioned rollouts for robotics and autonomous driving (V-JEPA 2, NVIDIA Cosmos).
 
-### 3.2 LeCun's Critique Revisited
+### 3.2 The Training Data Cost of Moving Up the Spectrum
+
+Each step toward a more general world model also relaxes the fourth constraint — training supervision — but at an increasing cost in data availability.
+
+```mermaid
+graph LR
+    NTP2["<b>NTP</b><br/>Internet text<br/>self-supervised<br/>~10¹³ tokens"]
+    MTP2["<b>MTP</b><br/>Same internet text<br/>extra output heads<br/>~10¹³ tokens"]
+    FS2["<b>Future Summary</b><br/>Internet text<br/>+ summary extraction<br/>~10¹² tokens"]
+    NLP2["<b>Next-Latent</b><br/>Self-supervised<br/>latent trajectories<br/>~10¹¹ tokens"]
+    JEPA2["<b>JEPA</b><br/>Instrumented<br/>action-state pairs<br/>~10⁹ samples"]
+    NTP2 -->|"near-free"| MTP2
+    MTP2 -->|"low cost"| FS2
+    FS2 -->|"medium cost"| NLP2
+    NLP2 -->|"high cost"| JEPA2
+    style NTP2 fill:#e3f2fd,color:#333
+    style MTP2 fill:#bbdefb,color:#333
+    style FS2 fill:#90caf9,color:#333
+    style NLP2 fill:#42a5f5,color:#333
+    style JEPA2 fill:#1565c0,color:#fff
+```
+
+**Figure 7.** Training data availability (rough orders of magnitude) across the spectrum. The NTP objective is uniquely matched to internet-scale text. Each step toward JEPA requires more structured, harder-to-collect data, with a corresponding decrease in available scale.
+
+**NTP and MTP** share the same data: raw internet text, requiring no labeling. MTP adds $k-1$ extra prediction heads at training time but uses no additional data; the cost is purely computational.
+
+**Future summaries** still use internet text but require computing a compressed target (e.g., a bag-of-words summary or a reverse-LM embedding) for each training sequence. This is a modest preprocessing overhead, not a data-collection bottleneck.
+
+**Next-latent prediction** remains self-supervised — no labels or actions are needed — but the training signal is no longer directly over tokens. Models like NextLat train on the same corpora as LLMs, making this step relatively affordable. This is a crucial observation: the latent-prediction step does not require giving up internet-scale data, only changing the prediction target.
+
+**JEPA** requires paired (observation, action, next observation) sequences from instrumented environments — robotics rigs, driving simulators, game engines, or video with inferred agent actions. Such data is orders of magnitude scarcer than text. V-JEPA 2 (Meta, 2025) trains on large video datasets as a proxy, treating each frame transition as an implicit action, but this is an approximation: true action-conditioned world models require environments that expose the action that caused each transition.
+
+The practical implication is that **the bottleneck shifts as you move up the spectrum**: at the LLM end it is compute; at the JEPA end it is data collection and environment instrumentation. This asymmetry is underappreciated in discussions that frame the LLMs-vs-world-models debate as purely architectural.
+
+### 3.3 LeCun's Critique Revisited
 
 LeCun's (2022) argument has two parts: (1) LLMs predict tokens, not world states, so they cannot plan; (2) the right alternative is JEPA, a fundamentally different paradigm. The spectrum dissolves both.
 
@@ -360,7 +398,9 @@ These claims have concrete consequences. The right question is not "LLMs or worl
 
 Evaluation also benefits from the spectrum view. The OthelloGPT and chess results show that internal activation probing is a better measure of world-model capacity than behavioral benchmarks alone: an LLM can fail a planning task while having a rich internal world model, or pass it via heuristic shortcuts without one (Gupta & Pruthi, 2025). Probing the activations for structural world-model properties should be decoupled from evaluating planning behavior.
 
-LeCun is right that the ultimate goal — action-conditioned latent-space world models capable of closed-loop planning — is beyond what current LLMs can do. But the path there is gradient ascent, not a discontinuous jump.
+The spectrum view also clarifies the key practical tension LeCun's framing obscures: moving toward more general world models does not just require architectural changes, it requires different — and scarcer — training data. The NTP objective is uniquely matched to internet-scale text, an advantage that disappears as you move toward action-conditioned latent prediction. The steps that preserve self-supervised training on text (MTP, future summaries, next-latent prediction) are therefore not only architecturally intermediate but also practically privileged: they improve world-model capacity while retaining access to the training data abundance that makes LLMs work.
+
+LeCun is right that the ultimate goal — action-conditioned latent-space world models capable of closed-loop planning — is beyond what current LLMs can do. But the path there is gradient ascent, not a discontinuous jump, and the steps closest to the LLM end of the spectrum are the ones we can actually train at scale today.
 
 ---
 
