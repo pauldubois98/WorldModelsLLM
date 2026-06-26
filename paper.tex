@@ -425,6 +425,7 @@ data, and a well-matched transformer architecture.
 
 \begin{figure}[h]
 \centering
+\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.5cm,
   spec/.style={rectangle, rounded corners=4pt, minimum width=2.8cm,
@@ -478,7 +479,7 @@ data, and a well-matched transformer architecture.
   \draw[arr] (mtp.east) -- node[arrlbl, above=2pt]{compress\\prediction} (fs.west);
   \draw[arr] (fs.east)  -- node[arrlbl, above=2pt]{move to\\latent state} (nl.west);
   \draw[arr] (nl.east)  -- node[arrlbl, above=2pt]{add action\\conditioning} (jepa.west);
-\end{tikzpicture}
+\end{tikzpicture}}%
 \caption{The spectrum from LLMs to JEPA. Each node shows the prediction
 objective, training data scale, and architecture fit. Moving right relaxes one
 world-model constraint but also degrades both LLM practical advantages.}
