@@ -110,7 +110,7 @@ These are the contributions of this paper.
 
 ---
 
-## 2. Formalizing World Models and LLMs
+## 2. LLMs as a Special Case of World Models
 
 ### 2.1 The World Model Formalism
 
@@ -135,7 +135,7 @@ graph LR
 
 **Figure 1.** A world model iteratively applies the transition function to simulate multi-step trajectories. State and action spaces are left intentionally abstract.
 
-### 2.2 The LLM as a World Model: A Formal Embedding
+### 2.2 The Formal Embedding of LLMs
 
 > **Claim 1 (novel):** Every autoregressive LLM can be formally embedded in the world-model formalism.
 
@@ -164,11 +164,20 @@ graph TD
 
 **Figure 2.** Under the world-model formalism, an LLM's state space is token sequences, its actions are individual tokens, and its transition is the deterministic append operation. The model itself provides the action-selection policy.
 
-There is an important subtlety. In a standard world model, the transition $T$ encodes the world's *external* dynamics and the policy $\pi$ is the agent's decision. In the LLM case, the transition is trivial (deterministic append) and all the content is in the policy: the LLM *is* simultaneously the world simulator (it models which token sequences are plausible continuations of the world) and the agent (it selects which continuation to generate). This conflation is a defining feature of the LLM special case, and we return to its implications in Section 5.
+There is an important subtlety.
+In a standard world model, the transition $T$ encodes the world's *external* dynamics and the policy $\pi$ is the agent's decision.
+In the LLM case, the transition is trivial (deterministic append) and all the content is in the policy:
+The LLM simultaneously acts as the world simulator (it models which token sequences are plausible continuations of the world) and the agent (it selects which continuation to generate).
+This conflation is a defining feature of the LLM special case, and we return to its implications in Section 4.
 
-### 2.3 The Three Constraints LLMs Impose
+### 2.3 The Containment Claim and Its Three Constraints
 
-Compared to a general world model, LLMs impose three strong constraints:
+> **Claim 2 (novel):** World models are a strict generalization of LLMs. The correct formal relationship is LLMs $\subset$ World Models, not LLMs vs. World Models.
+
+The embedding above establishes that every LLM is a world model with specific constraints.
+The containment is strict because general world models over continuous state spaces, with multi-step transitions, conditioned on external actions, are not LLMs.
+LeCun's JEPA is a point in the larger class; an LLM is a point in the smaller, constrained class.
+Compared to a general world model, LLMs impose three constraints:
 
 | Constraint | General World Model | LLM |
 |---|---|---|
@@ -176,44 +185,63 @@ Compared to a general world model, LLMs impose three strong constraints:
 | **Action granularity** | Semantic agent actions (change the world) | One micro-token per step |
 | **State persistence** | Explicit stored variable | Implicit — re-derived from context each pass |
 
-These constraints are not bugs. Discrete tokens are universal (any information can be serialized to text), autoregressive training is stable, and the context window is highly expressive. But they are constraints, and relaxing them leads to more capable world models.
-
----
-
-## 3. World Models as a Generalization of LLMs
-
-### 3.1 The Containment Claim
-
-> **Claim 2 (novel):** World models are a strict generalization of LLMs. The correct formal relationship is LLMs $\subset$ World Models, not LLMs vs. World Models.
-
-The embedding in Section 3.2 establishes that every LLM is a world model (with specific constraints). The containment is strict because general world models over continuous state spaces, with multi-step transitions, conditioned on external actions, are not LLMs. LeCun's JEPA is a point in the larger class; an LLM is a point in the smaller, constrained class.
+These constraints are not bugs.
+In fact, discrete tokens are universal, autoregressive training is stable, and the context window is expressive.
+But they are constraints, and relaxing them progressively leads to the more powerful world models of Figure 3.
 
 ```mermaid
 graph TD
-    WM["<b>World Models</b><br/>arbitrary S, A, T<br/>latent state, action-conditioned"]
-    LWM["<b>Latent Predictors</b><br/>continuous S<br/>multi-step T"]
-    MTP["<b>Multi-Token Predictors</b><br/>S = token sequences<br/>predict k tokens per step"]
-    LLM["<b>Standard LLMs</b><br/>S = token sequences<br/>predict 1 token per step<br/>no persistent state"]
-    WM --> LWM --> MTP --> LLM
-    style WM fill:#1a237e,color:#fff
-    style LWM fill:#283593,color:#fff
-    style MTP fill:#3949ab,color:#fff
-    style LLM fill:#5c6bc0,color:#fff
+    subgraph WM["World Models  —  arbitrary S, A, T"]
+        JEPA1(("I-JEPA"))
+        JEPA2(("V-JEPA 2"))
+        JEPA3(("Genie 3"))
+        JEPA4(("Cosmos"))
+        subgraph LP["Latent Predictors  —  continuous S, multi-step T"]
+            NL1(("NextLat"))
+            NL2(("LLM-JEPA"))
+            subgraph MTP_class["Multi-Token Predictors  —  token state, k-step"]
+                MTP1(("DeepSeek-V3"))
+                MTP2(("Ling-V2"))
+                subgraph NTP_class["Standard LLMs  —  token state, 1-step"]
+                    LLM1(("GPT-4o"))
+                    LLM2(("Claude"))
+                    LLM3(("Mistral"))
+                    LLM4(("Llama"))
+                    LLM5(("Gemini"))
+                end
+            end
+        end
+    end
+    style WM fill:#e8eaf6,stroke:#1a237e,color:#1a237e
+    style LP fill:#c5cae9,stroke:#283593,color:#283593
+    style MTP_class fill:#9fa8da,stroke:#3949ab,color:#1a237e
+    style NTP_class fill:#7986cb,stroke:#5c6bc0,color:#fff
+    style LLM1 fill:#3949ab,stroke:#1a237e,color:#fff
+    style LLM2 fill:#3949ab,stroke:#1a237e,color:#fff
+    style LLM3 fill:#3949ab,stroke:#1a237e,color:#fff
+    style LLM4 fill:#3949ab,stroke:#1a237e,color:#fff
+    style LLM5 fill:#3949ab,stroke:#1a237e,color:#fff
+    style MTP1 fill:#5c6bc0,stroke:#283593,color:#fff
+    style MTP2 fill:#5c6bc0,stroke:#283593,color:#fff
+    style NL1 fill:#7986cb,stroke:#3949ab,color:#fff
+    style NL2 fill:#7986cb,stroke:#3949ab,color:#fff
+    style JEPA1 fill:#9fa8da,stroke:#283593,color:#1a237e
+    style JEPA2 fill:#9fa8da,stroke:#283593,color:#1a237e
+    style JEPA3 fill:#9fa8da,stroke:#283593,color:#1a237e
+    style JEPA4 fill:#9fa8da,stroke:#283593,color:#1a237e
 ```
 
-**Figure 3.** Containment hierarchy. Each level imposes additional constraints relative to the one above it. LLMs are the most constrained member; JEPA/full world models are unconstrained. This is a *subset* relation, not a *replacement* relation.
+**Figure 3.** Containment hierarchy as nested sets, with example models at each level. LLMs (innermost) are the most constrained special case. Each outer ring relaxes one constraint, culminating in unconstrained world models (outermost). This is a *subset* relation, not a replacement.
 
-### 3.2 Empirical Support: World Models Inside LLMs
+### 2.4 Empirical Support: World Models Inside LLMs
 
-This framing predicts that LLMs should develop internal world-model representations in their hidden activations, and they do.
-The key evidence, reviewed in Section 1, supports a specific interpretation:
+This framing predicts that LLMs should develop internal world-model representations in their hidden activations even though their input/output interface is text.
 
-The OthelloGPT result (Li et al., 2023; Nanda et al., 2023) is the cleanest case.
+The OthelloGPT result (Li et al., 2023; Nanda et al., 2023) is the cleanest demonstration.
 The model sees *only* move tokens, no board descriptions, no spatial encoding.
 Yet its hidden activations encode the full board state linearly at >99% accuracy.
 The world model is in the *activations*, not in the tokens.
-This is what the embedding in Section 2.2 predicts:
-the text tokens are the *interface* (the action space $A = V$), while the actual world-state representation lives in the latent space of the model's hidden states.
+This is what the embedding in Section 2.2 predicts: the text tokens are the *interface* (the action space $A = V$), while the actual world-state representation lives in the latent space of the hidden states.
 
 ```mermaid
 graph LR
@@ -235,11 +263,11 @@ This is consistent with Claim 1: the state space $S = V^*$ is accessed via token
 
 The same structure appears in spatial and temporal reasoning (Gurnee et al., 2024) and in forward planning (Dong et al., 2025).
 The consistent pattern is that LLMs develop structured internal world representations far richer than their token-level objective requires.
-This is precisely what you would expect from an agent operating in a text-state world model, whose hidden states must compress the history $s \in V^*$ into a useful representation of the current world state.
+This is precisely what one would expect from a world model whose interface is text but whose internal states must compress history into a useful representation of the current world.
 
 ---
 
-## 4. The Continuous Spectrum
+## 3. The Continuous Spectrum
 
 > **Claim 3 (novel framing of existing work):** There is a natural continuous spectrum of architectures parameterized by *how much world-state evolution is modeled per forward pass*, running from standard NTP through MTP, future summary prediction, and next-latent prediction to full JEPA. Each step relaxes exactly one of the LLM constraints in Section 2.3. This spectrum is already densely populated.
 
@@ -263,7 +291,7 @@ graph LR
 
 **Figure 5.** The spectrum from standard LLMs to JEPA-style world models. Each transition relaxes one constraint. All intermediate points are already instantiated in the literature.
 
-### 4.1 Step-by-Step Analysis
+### 3.1 Step-by-Step Analysis
 
 **NTP → MTP** relaxes the "one token per step" constraint. Gloeckle et al. (2024) show that predicting the next $k$ tokens simultaneously via $k$ independent heads improves reasoning and code performance.
 Zhong et al. (2026) provide the theoretical mechanism: MTP induces *representational contractivity* via gradient coupling, which promotes convergence toward belief states. The states are internal representations that track world state rather than surface token statistics.
@@ -286,7 +314,7 @@ Zhong et al. (2026) separately show that anchoring MTP predictions to ground-tru
 LeCun's (2022) JEPA predicts the latent state of the future observation conditioned on an agent action, enabling genuine closed-loop planning.
 This is the final relaxation: the action space $A$ is now something external to the model (a robot's motor command, a web agent's click), not just "which token to append."
 
-### 4.2 Evidence Each Step Is Beneficial
+### 3.2 Evidence Each Step Is Beneficial
 
 Each intermediate point has been shown to outperform its predecessor on relevant tasks:
 
@@ -299,7 +327,7 @@ The empirical success of each step is independent evidence that the spectrum is 
 
 ---
 
-## 5. Addressing LeCun's Critique
+## 4. Addressing LeCun's Critique
 
 LeCun's (2022) argument against LLMs has two parts.
 First, LLMs predict tokens, not world states, so they cannot plan.
@@ -307,7 +335,7 @@ Second, the right alternative is JEPA-style latent world models, a fundamentally
 Our analysis reveals a gap in both parts.
 
 **On the first part.** LeCun's "tokens, not states" claim conflates the *interface* with the *representation*.
-As Section 3.2 documents, the evidence from OthelloGPT (Li et al., 2023; Nanda et al., 2023), chess models (Karvonen, 2024), and spatial reasoning (Gurnee et al., 2024) all show that rich, non-textual world-state structure is linearly encoded in the hidden activations, not in the tokens themselves.
+As Section 2.4 documents, the evidence from OthelloGPT (Li et al., 2023; Nanda et al., 2023), chess models (Karvonen, 2024), and spatial reasoning (Gurnee et al., 2024) all show that rich, non-textual world-state structure is linearly encoded in the hidden activations, not in the tokens themselves.
 The tokens are the action space $A = V$ in our formalism; the world model is in the hidden states.
 LeCun's critique applies to the *interface* of LLMs, not their *internal representations*.
 
@@ -341,9 +369,9 @@ The binary framing also has a practical cost: it suggests that the right respons
 
 ---
 
-## 6. Implications
+## 5. Implications
 
-### 6.1 Research Prioritization
+### 5.1 Research Prioritization
 
 If the spectrum framing is correct, the right question is not "LLMs or world models?" but "what level of world-model sophistication does this task require?" 
 Tasks requiring long-horizon physical simulation need JEPA-level architectures.
@@ -351,20 +379,20 @@ Tasks requiring multi-step reasoning may be adequately served by MTP or CoT.
 Identifying the minimum necessary level avoids over-engineering.
 The containment hierarchy in Figure 3 provides a principled framework for this analysis.
 
-### 6.2 Transfer Across the Spectrum
+### 5.2 Transfer Across the Spectrum
 
 A model trained at the MTP level is a natural initialization for next-latent prediction, which in turn is a natural initialization for full JEPA.
 This architectural continuity is invisible in LeCun's binary framing, where switching to JEPA would require training from scratch with a fundamentally different objective.
 The spectrum view suggests that the transition should be incremental, with knowledge transferring up the hierarchy.
 
-### 6.3 Evaluation
+### 5.3 Evaluation
 
 The evidence from OthelloGPT and related work suggests that internal activation probing is a better measure of world-model capacity than behavioral benchmarks alone.
 An LLM can fail a behavioral planning task while still having a rich internal world model.
 Conversely, a model can pass a behavioral task via heuristic shortcuts without a coherent world model, as Gupta & Pruthi (2025) discuss.
 Evaluation should decouple these: probe the activations for structural world-model properties, then separately evaluate planning behavior.
 
-### 6.4 CoT as an In-Spectrum Mechanism
+### 5.4 CoT as an In-Spectrum Mechanism
 
 Chain-of-thought and extended thinking can be understood within the spectrum framework as increasing the effective planning horizon without changing the state space.
 They are a way of compensating for the "one token per step" constraint by externalizing the planning into the token stream itself.
@@ -373,7 +401,7 @@ This explains both why CoT works and why it is brittle: it is an efficient compe
 
 ---
 
-## 7. Conclusion
+## 6. Conclusion
 
 We have argued for three claims:
 
