@@ -267,73 +267,84 @@ architecture was co-evolved with this objective, making the pairing
 exceptionally efficient. These are not bugs, but they are constraints, and
 relaxing them is what moving up the spectrum means.
 
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
-\begin{tikzpicture}[font=\small]
+% Each ring is 1.5cm taller than the inner one, giving each label band
+% 1.5cm of vertical clearance above the inner box top.
+% WM 13cm tall, LP 11.5cm, MTP 10cm, NTP 8.5cm.
+% Circles are sized and placed to avoid touching any ring boundary.
+\begin{tikzpicture}[x=1cm, y=1cm]
 
-% Outermost: World Models
-\fill[wmbg, draw=llmblue!50, rounded corners=8pt, line width=1pt]
-  (-6.8,-3.2) rectangle (6.8,3.2);
-\node[anchor=north west, text=llmblue, font=\small\bfseries]
-  at (-6.6,3.0) {World Models};
-\node[text=llmblue!70, font=\footnotesize, anchor=north west]
-  at (-6.6,2.5) {arbitrary $S$, $A$, $T$};
+% ── World Models (0,0)--(15,13) ──────────────────────────────
+\fill[wmbg, draw=llmblue!50, line width=1pt, rounded corners=8pt]
+  (0,0) rectangle (15,13);
+\node[anchor=north west, font=\small\bfseries, text=llmblue]
+  at (0.2,12.75) {World Models};
+\node[anchor=north west, font=\scriptsize, text=llmblue!70]
+  at (0.2,12.3) {arbitrary $S$, $A$, $T$};
 
-% JEPA models (top-right)
-\node[circle, draw=llmblue!50, fill=white, minimum size=1.1cm,
-      font=\footnotesize, align=center] (ijepa) at (4.2, 2.0) {I-JEPA};
-\node[circle, draw=llmblue!50, fill=white, minimum size=1.1cm,
-      font=\footnotesize, align=center] (vjepa) at (5.8, 0.5) {V-JEPA 2};
-\node[circle, draw=llmblue!50, fill=white, minimum size=1.0cm,
-      font=\footnotesize, align=center] (genie) at (4.8,-1.5) {Genie 3};
-\node[circle, draw=llmblue!50, fill=white, minimum size=1.0cm,
-      font=\footnotesize, align=center] (cosmos) at (5.8,-2.4) {Cosmos};
+% ── Latent Predictors (0.5,0.5)--(11.5,11.5) ────────────────
+\fill[lpbg, draw=llmblue!60, line width=0.8pt, rounded corners=6pt]
+  (0.5,0.5) rectangle (11.5,11.5);
+\node[anchor=north west, font=\small\bfseries, text=llmblue!80]
+  at (0.7,11.28) {Latent Predictors};
+\node[anchor=north west, font=\scriptsize, text=llmblue!60]
+  at (0.7,10.83) {continuous $S$, multi-step $T$};
 
-% Latent Predictors ring
-\fill[lpbg, draw=llmblue!60, rounded corners=6pt, line width=0.8pt]
-  (-5.5,-2.5) rectangle (3.4,2.5);
-\node[anchor=north west, text=llmblue!80, font=\small\bfseries]
-  at (-5.3,2.3) {Latent Predictors};
-\node[text=llmblue!60, font=\footnotesize, anchor=north west]
-  at (-5.3,1.85) {continuous $S$, multi-step $T$};
+% ── Multi-Token Predictors (1.0,1.0)--(8.0,10.0) ────────────
+\fill[mtpbg, draw=llmblue!70, line width=0.8pt, rounded corners=5pt]
+  (1.0,1.0) rectangle (8.0,10.0);
+\node[anchor=north west, font=\small\bfseries, text=llmblue!90]
+  at (1.2,9.78) {Multi-Token Predictors};
+\node[anchor=north west, font=\scriptsize, text=llmblue!70]
+  at (1.2,9.33) {token state, $k$-step};
 
-% NextLat / LLM-JEPA
-\node[circle, draw=llmblue!70, fill=white, minimum size=1.1cm,
-      font=\footnotesize, align=center] (nextlat) at (2.2, 1.5) {NextLat};
-\node[circle, draw=llmblue!70, fill=white, minimum size=1.1cm,
-      font=\footnotesize, align=center] (llmjepa) at (2.4,-1.8) {LLM-JEPA};
+% ── Standard LLMs (1.5,1.5)--(5.5,8.5) ──────────────────────
+\fill[ntpbg!70, draw=llmblue, line width=0.8pt, rounded corners=4pt]
+  (1.5,1.5) rectangle (5.5,8.5);
+\node[anchor=north west, font=\small\bfseries, text=white]
+  at (1.7,8.28) {Standard LLMs};
+\node[anchor=north west, font=\scriptsize, text=white!85]
+  at (1.7,7.83) {token state, 1-step};
 
-% MTP ring
-\fill[mtpbg, draw=llmblue!70, rounded corners=5pt, line width=0.8pt]
-  (-4.4,-1.9) rectangle (1.3,1.9);
-\node[anchor=north west, text=llmblue!90, font=\small\bfseries]
-  at (-4.2,1.7) {Multi-Token Predictors};
-\node[text=llmblue!70, font=\footnotesize, anchor=north west]
-  at (-4.2,1.28) {token state, $k$-step};
+% LLM circles – column of 5, well within NTP box
+% Subtitle bottom ≈ 7.58cm; top circle top ≤ 7.28cm → center ≤ 6.7cm
+% NTP bottom = 1.5; bottom circle bottom ≥ 1.8cm → center ≥ 2.4cm
+% 5 centres in [2.4, 6.7], spacing = 4.3/4 = 1.075 → use 1.1cm
+\foreach \lbl/\cy in {GPT-4o/6.7, Claude/5.6, Mistral/4.5, Llama/3.4, Gemini/2.3}{
+  \node[circle, fill=llmblue, draw=white, text=white,
+        minimum size=1.15cm, font=\tiny, align=center] at (3.5,\cy) {\lbl};
+}
 
-\node[circle, draw=llmblue!80, fill=white, minimum size=1.1cm,
-      font=\footnotesize, align=center] (dsv3)  at (0.2, 0.9) {DeepSeek-V3};
-\node[circle, draw=llmblue!80, fill=white, minimum size=1.0cm,
-      font=\footnotesize, align=center] (lingv2) at (0.2,-1.1) {Ling-V2};
+% ── MTP circles – strip x∈[5.5,8.0], centred at x=6.75 ──────
+\node[circle, fill=mtpblue, draw=white, text=white,
+      minimum size=1.2cm, font=\tiny, align=center]
+  at (6.75, 7.0) {DeepSeek\\V3};
+\node[circle, fill=mtpblue, draw=white, text=white,
+      minimum size=1.2cm, font=\tiny, align=center]
+  at (6.75, 3.2) {Ling-V2};
 
-% NTP ring (innermost)
-\fill[ntpbg!60, draw=llmblue, rounded corners=4pt, line width=0.8pt]
-  (-3.8,-1.2) rectangle (-0.8,1.2);
-\node[anchor=north west, text=white, font=\small\bfseries]
-  at (-3.6,1.05) {Standard LLMs};
-\node[text=white!90, font=\footnotesize, anchor=north west]
-  at (-3.6,0.68) {token state, 1-step};
+% ── Latent Predictor circles – strip x∈[8.0,11.5], centre x=9.75
+\node[circle, fill=latentblue, draw=white, text=white,
+      minimum size=1.2cm, font=\tiny, align=center]
+  at (9.75, 7.5) {NextLat};
+\node[circle, fill=latentblue, draw=white, text=white,
+      minimum size=1.2cm, font=\tiny, align=center]
+  at (9.75, 3.2) {LLM-JEPA};
 
-\node[circle, draw=white, fill=llmblue!80, text=white,
-      minimum size=0.85cm, font=\tiny, align=center] (gpt4) at (-3.0, 0.3) {GPT-4o};
-\node[circle, draw=white, fill=llmblue!80, text=white,
-      minimum size=0.85cm, font=\tiny, align=center] (claude) at (-1.8, 0.7) {Claude};
-\node[circle, draw=white, fill=llmblue!80, text=white,
-      minimum size=0.85cm, font=\tiny, align=center] (mistral) at (-1.2,-0.2) {Mistral};
-\node[circle, draw=white, fill=llmblue!80, text=white,
-      minimum size=0.85cm, font=\tiny, align=center] (llama) at (-2.5,-0.6) {Llama};
-\node[circle, draw=white, fill=llmblue!80, text=white,
-      minimum size=0.85cm, font=\tiny, align=center] (gemini) at (-3.2,-0.5) {Gemini};
+% ── JEPA circles – strip x∈[11.5,15.0], centre x=13.25 ──────
+\node[circle, fill=llmblue!30, draw=llmblue!60, text=llmblue,
+      minimum size=1.2cm, font=\tiny, align=center]
+  at (13.25, 10.8) {I-JEPA};
+\node[circle, fill=llmblue!30, draw=llmblue!60, text=llmblue,
+      minimum size=1.2cm, font=\tiny, align=center]
+  at (13.25, 7.5) {V-JEPA 2};
+\node[circle, fill=llmblue!30, draw=llmblue!60, text=llmblue,
+      minimum size=1.2cm, font=\tiny, align=center]
+  at (13.25, 4.2) {Genie 3};
+\node[circle, fill=llmblue!30, draw=llmblue!60, text=llmblue,
+      minimum size=1.2cm, font=\tiny, align=center]
+  at (13.25, 1.2) {Cosmos};
 
 \end{tikzpicture}
 \caption{Containment hierarchy as nested sets. LLMs (innermost box) are the
