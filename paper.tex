@@ -60,8 +60,8 @@ The AI community has framed the relationship between large language models
 (LLMs) and world models as a dichotomy: LLMs predict tokens; world models
 simulate reality. \citet{lecun2022path} argues that reaching general
 intelligence requires abandoning autoregressive token prediction in favour of
-latent-space architectures. We argue this framing is unnecessarily binary. We
-make three claims. \textbf{(1)}~LLMs are already world models, a degenerate
+latent-space architectures. This framing is unnecessarily binary. Three claims
+follow. \textbf{(1)}~LLMs are already world models, a degenerate
 special case in which the world state space is the set of all token sequences
 and the only permitted action is appending one token. \textbf{(2)}~World models
 are therefore a strict generalisation of LLMs, not a replacement.
@@ -71,7 +71,7 @@ as intermediate stations already populated by current research. Moving along
 this spectrum relaxes the LLM constraints one by one. It also progressively
 surrenders the two practical advantages that make LLMs trainable at scale:
 internet-scale self-supervised data, and a transformer architecture
-co-designed for discrete token prediction. We examine both as open research
+co-designed for discrete token prediction. Both are examined as open research
 questions: the \emph{data question} (the cliff from self-supervised text to
 instrumented action-labelled environments) and the \emph{architecture
 question} (whether the transformer generalises to continuous-state
@@ -98,7 +98,7 @@ conditioned on agent actions. He explicitly contrasts ``word models'' with
 ``world models'' and argues that token prediction cannot yield the structured
 representations needed for planning and reasoning.
 
-We argue this framing is imprecise. ``World model'' is not the name of a
+This framing is imprecise. ``World model'' is not the name of a
 specific architecture; it is a formal class parameterised by a state space,
 an action space, and a transition function. LLMs are a member of this class
 with specific, restrictive choices for each parameter. The implication is not
@@ -121,7 +121,7 @@ multi-token prediction \citep{gloeckle2024mtp}, future-summary prediction
 \citep{mahajan2025future}, and next-latent prediction \citep{teoh2025nextlat}
 each populate a point between standard NTP and JEPA. \citet{li2026word}
 empirically confirm that LLMs can function as text-based world models at
-sufficient scale. No prior work, to our knowledge, makes the formal
+sufficient scale. No prior work makes the formal
 containment claim or unifies these architectures under a single spectrum
 argument.
 
@@ -574,8 +574,8 @@ discrete-token assumption.
 At the far end of the spectrum, several alternatives have been proposed:
 state-space models (Mamba) for explicit continuous-state recurrence; diffusion
 transformers (DiT) for continuous output prediction; hierarchical architectures
-for multi-scale temporal planning. We speculate that what is missing is an
-analogous \emph{moment of crystallisation}: a single architecture as
+for multi-scale temporal planning. The hypothesis advanced here is that what
+is missing is an analogous \emph{moment of crystallisation}: a single architecture as
 well-matched to continuous sequential prediction as the transformer is to
 discrete tokens. The field may be at a similar stage to NLP before 2017:
 multiple competing approaches, each solving part of the problem, waiting for
@@ -668,7 +668,7 @@ LeCun's binary framing overlooks.}
 % ════════════════════════════════════════════════════════════════════════════
 \section{Discussion and Conclusion}
 
-We have shown that LLMs are world models (constrained ones) and that world
+The preceding sections have established that LLMs are world models (constrained ones) and that world
 models are their generalisation. The practical consequence is that the
 question is not \emph{whether} to abandon LLMs for world models, but
 \emph{how far along the spectrum} a given task requires. Multi-step reasoning
